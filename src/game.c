@@ -7,6 +7,7 @@
 #include <SDL2/SDL_surface.h>
 #include <SDL2/SDL_timer.h>
 #include <SDL2/SDL_video.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <threads.h>
 
@@ -30,6 +31,7 @@ int sdl_initialize(Game *game) {
   }
 
   game->running = 1;
+  setup_screen(game);
   return EXIT_SUCCESS;
 }
 
@@ -71,20 +73,18 @@ void render_floor(Game *game) {
 void player_init(Game *game, Player *player) {
   player->width = 24;
   player->height = 24;
-  player->x = (game->window_width - player->width) / 2.0f;
-  player->y = (game->window_height - player->height) / 2.0f;
-
-  player->speed = 220.0f;
+  player->x = (game->window_width) / 2;
+  player->y = (game->window_height) / 2;
+  player->health = 100;
+  player->speed = 440.0f;
+  printf("window w: %d, h: %d\nplayer x: %d, y: %d\n", game->window_width,
+         game->window_height, player->x, player->y);
 }
 
 void render_player(Game *game, Player *player) {
-    SDL_Rect rect = {
-        .x = player->x,
-        .y = player->y,
-        .w = player->width,
-        .h = player->height
-    };
+  SDL_Rect rect = {
+      .x = player->x, .y = player->y, .w = player->width, .h = player->height};
 
-    SDL_SetRenderDrawColor(game->renderer, 255, 0, 0, 255);
-    SDL_RenderFillRect(game->renderer, &rect);
+  SDL_SetRenderDrawColor(game->renderer, 255, 0, 0, 255);
+  SDL_RenderFillRect(game->renderer, &rect);
 }

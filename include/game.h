@@ -9,22 +9,51 @@
 
 #include <SDL2/SDL_render.h>
 #include <SDL2/SDL_video.h>
+
+/// Game Struct for global properties
 typedef struct {
   SDL_Window *window;
   SDL_Renderer *renderer;
   SDL_Event event;
+  /// States if game is running or not.
+  /// 1 = Running
+  /// 0 = Stopped
   int running;
+  /// Height of the window
   int window_height;
+  /// Width of the window
   int window_width;
 } Game;
 
+/// Player Sprite
 typedef struct {
+	/// Player's horizontal position
   int x;
+  /// Player's vertical position
   int y;
+  /// Player's horizontal hitbox
   int width;
+  /// Player's vertical hitbox
   int height;
+  /// Speed of Player's movement
   float speed;
+  /// Slime's health
+	int health;
 } Player;
+
+/// Slime Sprite
+typedef struct {
+	/// Slime's horizontal position
+  int x;
+  /// Slime's vertical position
+  int y;
+  /// Speed of Sprite's movement
+	float speed;
+	/// Slime's health
+	int health;
+	/// Deals with damage
+	int damage;
+} Slime;
 
 int sdl_initialize(Game *game);
 void game_cleanup(Game *game);
