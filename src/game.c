@@ -1,36 +1,35 @@
 #include "game.h"
 #include <SDL2/SDL.h>
 #include <SDL2/SDL_events.h>
+#include <SDL2/SDL_pixels.h>
 #include <SDL2/SDL_rect.h>
 #include <SDL2/SDL_render.h>
 #include <SDL2/SDL_surface.h>
 #include <SDL2/SDL_timer.h>
 #include <SDL2/SDL_video.h>
+#include <stdlib.h>
+#include <threads.h>
 
 int sdl_initialize(Game *game) {
-  if (SDL_Init(SDL_INIT_VIDEO)) {
-    fprintf(stderr, "Image Error: %s\n", SDL_GetError());
+  if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS) < 0) {
+    fprintf(stderr, "SDL initialization failed: %s\n", SDL_GetError());
     return EXIT_FAILURE;
   }
   game->window = SDL_CreateWindow(
       WINDOW_TITLE, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
-      WINDOW_WIDTH, WINDOW_HEIGHT,
-      SDL_WINDOW_SHOWN | SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE);
+      WINDOW_WIDTH, WINDOW_HEIGHT, SDL_WINDOW_SHOWN | SDL_WINDOW_RESIZABLE);
   if (!game->window) {
-    perror("Create Window");
+    fprintf(stderr, "Create Window: %s\n", SDL_GetError());
     return EXIT_FAILURE;
   }
-  game->renderer =
-      SDL_CreateRenderer(game->window, -1, SDL_RENDERER_ACCELERATED);
+  game->renderer = SDL_CreateRenderer(
+      game->window, -1, SDL_RENDERER_ACCELERATED | SDL_RENDERER_PRESENTVSYNC);
   if (!game->renderer) {
     perror("Create Renderer");
     return EXIT_FAILURE;
   }
 
-  game->surface = SDL_GetWindowSurface(game->window);
-
-  SDL_PollEvent(game->event);
-
+  game->running = 1;
   return EXIT_SUCCESS;
 }
 
@@ -41,7 +40,51 @@ void game_cleanup(Game *game) {
   exit(0);
 }
 
-void draw_screen(Game *game) {
-  SDL_Rect rect = {0, 0, WINDOW_WIDTH, WINDOW_HEIGHT};
-  SDL_RenderDrawRect(game->renderer, &rect);
+void setup_screen(Game *game) {
+  SDL_GetRendererOutputSize(game->renderer, &game->window_width,
+                            &game->window_height);
+}
+
+void render_floor(Game *game) {
+  SDL_SetRenderDrawColor(game->renderer, 25, 25, 29, 255);
+  SDL_RenderClear(game->renderer);
+
+  for (int y = 0; y < game->window_height; y += TILE_HEIGHT) {
+
+    for (int x = 0; x < game->window_width; x += TILE_WIDTH) {
+      SDL_Rect tile = {x, y, TILE_WIDTH, TILE_HEIGHT};
+      // Draw floor
+      SDL_SetRenderDrawColor(game->renderer, 53, 53, 59, 255);
+      SDL_RenderDrawRect(game->renderer, &tile);
+
+      // Draw tiles
+      SDL_SetRenderDrawColor(game->renderer, 30, 30, 34, 255);
+      SDL_RenderDrawRect(game->renderer, &tile);
+
+      // Draw small details
+      SDL_SetRenderDrawColor(game->renderer, 62, 62, 68, 255);
+      SDL_RenderDrawLine(game->renderer, x + 6, y + 8, x + 12, y + 8);
+    }
+  }
+}
+
+void player_init(Game *game, Player *player) {
+  player->width = 24;
+  player->height = 24;
+  player->x = (game->window_width - player->width) / 2.0f;
+  player->y = (game->window_height - player->height) / 2.0f;
+
+  player->speed = 220.0f;
+}
+
+void render_player(Game *game, Player *player) {
+    SDL_Rect rect = {
+        .x = player->x,
+        .y = player->y,
+        .w = player->width,
+        .h = player->height
+    };
+
+    SDL_SetRenderDrawColor(game->renderer, 255, 0, 0, 255);
+    SDL_RenderFillRect(game->renderer, &rect);
 }

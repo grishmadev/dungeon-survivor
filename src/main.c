@@ -1,9 +1,12 @@
+#include "controls.h"
 #include "game.h"
+#include "utils.h"
 #include <SDL2/SDL.h>
 #include <SDL2/SDL_events.h>
 #include <SDL2/SDL_keyboard.h>
 #include <SDL2/SDL_keycode.h>
 #include <SDL2/SDL_render.h>
+#include <SDL2/SDL_stdinc.h>
 #include <SDL2/SDL_surface.h>
 #include <SDL2/SDL_timer.h>
 #include <SDL2/SDL_video.h>
@@ -12,39 +15,25 @@
 
 int main() {
   Game game;
-  // SDL_Surface *hello_world = NULL;
-
+  Player player;
   if (sdl_initialize(&game)) {
     game_cleanup(&game);
     return EXIT_FAILURE;
   };
-
-  draw_screen(&game);
-
-  // SDL_BlitSurface(hello_world, NULL, game.surface, NULL);
-  // SDL_UpdateWindowSurface(game.window);
-
-  int running = 1;
-  SDL_Event event;
-  while (running) {
-    while (SDL_PollEvent(&event)) {
-      if (event.type == SDL_QUIT)
-        running = 0;
-      SDL_Keycode code = event.key.keysym.sym;
-      if (event.key.type == SDL_KEYUP)
-        continue;
-      if (code == SDLK_a) {
-        printf("A pressed\n");
-      } else if (code == SDLK_d) {
-        printf("D pressed\n");
-      } else if (code == SDLK_s) {
-        printf("S pressed\n");
-      } else if (code == SDLK_w) {
-        printf("W pressed\n");
-      };
+  player_init(&game, &player);
+  Uint64 previous_time = SDL_GetPerformanceCounter();
+  while (game.running) {
+    while (SDL_PollEvent(&game.event)) {
+      if (game.event.type == SDL_QUIT)
+        game.running = 0;
     }
+    setup_screen(&game);
+    float dt = get_time_per_frame(&previous_time);
+    render_floor(&game);
+    render_player(&game, &player);
+    handle_keys(&game, &player, dt);
+    SDL_RenderPresent(game.renderer);
   }
-
   game_cleanup(&game);
   printf("Program ran successfully.\n");
   return EXIT_SUCCESS;
