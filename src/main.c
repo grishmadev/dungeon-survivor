@@ -1,6 +1,5 @@
 #include "controls.h"
 #include "game.h"
-#include "utils.h"
 #include <SDL2/SDL.h>
 #include <SDL2/SDL_events.h>
 #include <SDL2/SDL_keyboard.h>
@@ -16,25 +15,19 @@
 int main() {
   Game game;
   Player player;
+  Slime slime;
   if (sdl_initialize(&game)) {
     game_cleanup(&game);
     return EXIT_FAILURE;
   };
-  player_init(&game, &player);
+  init_player(&game, &player);
+  init_slime(&game, &slime);
   Uint64 previous_time = SDL_GetPerformanceCounter();
   while (game.running) {
-    while (SDL_PollEvent(&game.event)) {
-      if (game.event.type == SDL_QUIT)
-        game.running = 0;
-    }
-    setup_screen(&game);
-    float dt = get_time_per_frame(&previous_time);
-    render_floor(&game);
-    render_player(&game, &player);
-    handle_keys(&game, &player, dt);
-    SDL_RenderPresent(game.renderer);
+    handle_controls(&game, &player, &slime, &previous_time);
+    handle_render(&game, &player, &slime);
   }
-  game_cleanup(&game);
   printf("Program ran successfully.\n");
   return EXIT_SUCCESS;
+  game_cleanup(&game);
 }

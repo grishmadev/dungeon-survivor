@@ -1,4 +1,5 @@
 #include "game.h"
+#include "utils.h"
 #include <SDL2/SDL.h>
 #include <SDL2/SDL_events.h>
 #include <SDL2/SDL_pixels.h>
@@ -42,6 +43,14 @@ void game_cleanup(Game *game) {
   exit(0);
 }
 
+void handle_render(Game *game, Player *player, Slime *slime) {
+  setup_screen(game);
+  render_floor(game);
+  render_player(game, player);
+  render_slime(game, slime);
+  SDL_RenderPresent(game->renderer);
+};
+
 void setup_screen(Game *game) {
   SDL_GetRendererOutputSize(game->renderer, &game->window_width,
                             &game->window_height);
@@ -70,21 +79,38 @@ void render_floor(Game *game) {
   }
 }
 
-void player_init(Game *game, Player *player) {
+void init_player(Game *game, Player *player) {
   player->width = 24;
   player->height = 24;
-  player->x = (game->window_width) / 2;
-  player->y = (game->window_height) / 2;
+  player->x = (float)game->window_width / 2;
+  player->y = (float)game->window_height / 2;
   player->health = 100;
   player->speed = 440.0f;
-  printf("window w: %d, h: %d\nplayer x: %d, y: %d\n", game->window_width,
-         game->window_height, player->x, player->y);
 }
 
 void render_player(Game *game, Player *player) {
   SDL_Rect rect = {
       .x = player->x, .y = player->y, .w = player->width, .h = player->height};
+  SDL_SetRenderDrawColor(game->renderer, 100, 100, 100, 255);
+  SDL_RenderFillRect(game->renderer, &rect);
+}
 
-  SDL_SetRenderDrawColor(game->renderer, 255, 0, 0, 255);
+void init_slime(Game *game, Slime *slime) {
+  slime->height = 16;
+  slime->width = 16;
+  slime->damage = 10;
+  slime->health = 40;
+  slime->speed = 80.0f;
+  slime->detect_radius = 500;
+  // NOTE: make sure slime isn't generated right beside the player
+  // i.e, Create a restrictive boundary around the player where slime cannot be
+  // spawned
+  slime->x = (int)get_random(game->window_width - slime->width);
+  slime->y = (int)get_random(game->window_height - slime->height);
+}
+
+void render_slime(Game *game, Slime *slime) {
+  SDL_Rect rect = {slime->x, slime->y, slime->width, slime->height};
+  SDL_SetRenderDrawColor(game->renderer, 255, 100, 0, 255);
   SDL_RenderFillRect(game->renderer, &rect);
 }

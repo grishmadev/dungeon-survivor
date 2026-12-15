@@ -1,17 +1,24 @@
 #include "controls.h"
 #include "game.h"
+#include "utils.h"
 #include <SDL2/SDL_events.h>
 #include <SDL2/SDL_keycode.h>
 #include <SDL2/SDL_mutex.h>
 #include <SDL2/SDL_scancode.h>
-void handle_keys(Game *game, Player *player, float dt) {
+#include <math.h>
+
+void handle_controls(Game *game, Player *player, Slime *slime,
+                     Uint64 *previous_time) {
+  SDL_PollEvent(&game->event);
   const Uint8 *keyboard = SDL_GetKeyboardState(NULL);
-  player_update(player, game, keyboard, dt);
+  float dt = get_time_per_frame(previous_time);
+  update_player(player, game, keyboard, dt);
+  update_slime(player, slime, dt);
   if (game->event.key.keysym.sym == SDLK_q)
     game->running = 0;
 }
 
-void player_update(Player *player, Game *game, const Uint8 *keyboard,
+void update_player(Player *player, Game *game, const Uint8 *keyboard,
                    float dt) {
   float dx = 0.0f, dy = 0.0f;
   if (keyboard[SDL_SCANCODE_W])
@@ -38,4 +45,17 @@ void player_update(Player *player, Game *game, const Uint8 *keyboard,
     player->y = 0;
   else if (player->y + player->height > game->window_height)
     player->y = game->window_height - player->height;
+}
+
+void update_slime(Player *player, Slime *slime, float dt) {
+  float dx = player->x - slime->x;
+  float dy = player->y - slime->y;
+  float dist_sqr = (dx * dx) + (dy * dy);
+  if (dist_sqr < 0.1f)
+    return;
+  float dist = sqrtf(dist_sqr);
+  if (dist > slime->detect_radius)
+    return;
+  slime->x += slime->speed * (dx / dist) * dt;
+  slime->y += slime->speed * (dy / dist) * dt;
 }

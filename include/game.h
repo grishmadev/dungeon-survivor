@@ -27,10 +27,10 @@ typedef struct {
 
 /// Player Sprite
 typedef struct {
-	/// Player's horizontal position
-  int x;
+  /// Player's horizontal position
+  float x;
   /// Player's vertical position
-  int y;
+  float y;
   /// Player's horizontal hitbox
   int width;
   /// Player's vertical hitbox
@@ -38,28 +38,41 @@ typedef struct {
   /// Speed of Player's movement
   float speed;
   /// Slime's health
-	int health;
+  int health;
 } Player;
 
 /// Slime Sprite
 typedef struct {
-	/// Slime's horizontal position
-  int x;
+  /// Slime's horizontal position
+  float x;
   /// Slime's vertical position
-  int y;
+  float y;
+  /// Player's horizontal hitbox
+  int width;
+  /// Player's vertical hitbox
+  int height;
   /// Speed of Sprite's movement
-	float speed;
-	/// Slime's health
-	int health;
-	/// Deals with damage
-	int damage;
+  float speed;
+  /// Slime's health
+  int health;
+  /// Deals with damage
+  int damage;
+  /// Radius around which the slime runs to player
+  int detect_radius;
 } Slime;
 
 int sdl_initialize(Game *game);
 void game_cleanup(Game *game);
 void setup_screen(Game *game);
 void render_floor(Game *game);
-void player_init(Game *game, Player *player);
+void handle_render(Game *game, Player *player, Slime *slime);
+
+// Player functions
+void init_player(Game *game, Player *player);
 void render_player(Game *game, Player *player);
+
+// Slime functions
+void init_slime(Game *game, Slime *slime);
+void render_slime(Game *game, Slime *slime);
 
 #endif
