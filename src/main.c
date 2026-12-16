@@ -9,7 +9,6 @@
 #include <SDL2/SDL_surface.h>
 #include <SDL2/SDL_timer.h>
 #include <SDL2/SDL_video.h>
-#include <stdio.h>
 #include <stdlib.h>
 
 int main() {
@@ -27,7 +26,6 @@ int main() {
     handle_controls(&game, &player, &slime, &previous_time);
     handle_render(&game, &player, &slime);
   }
-  printf("Program ran successfully.\n");
   return EXIT_SUCCESS;
   game_cleanup(&game);
 }
