@@ -51,12 +51,18 @@ void update_player(Player *player, Game *game, const Uint8 *keyboard,
 void update_slime(Player *player, Slime *slime, float dt) {
   float dx = player->x - slime->x;
   float dy = player->y - slime->y;
-  float dist_sqr = (dx * dx) + (dy * dy);
-  if (dist_sqr < 0.1f)
+
+  float dist_sqr = dx * dx + dy * dy;
+  float detect_sqr = slime->detect_radius * slime->detect_radius;
+
+  if (dist_sqr < 0.1f || dist_sqr > detect_sqr)
     return;
-  float dist = sqrtf(dist_sqr);
-  if (dist > slime->detect_radius)
-    return;
-  slime->x += slime->speed * (dx / dist) * dt;
-  slime->y += slime->speed * (dy / dist) * dt;
+
+  float inv_dist = 1.0f / sqrtf(dist_sqr);
+
+  float dir_x = dx * inv_dist;
+  float dir_y = dy * inv_dist;
+
+  slime->x += slime->speed * dir_x * dt;
+  slime->y += slime->speed * dir_y * dt;
 }
