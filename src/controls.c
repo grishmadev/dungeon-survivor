@@ -9,13 +9,14 @@
 
 void handle_controls(Game *game, Player *player, Slime *slime,
                      Uint64 *previous_time) {
-  SDL_PollEvent(&game->event);
+  while (SDL_PollEvent(&game->event)) {
+    if (game->event.type == SDL_QUIT || game->event.key.keysym.sym == SDLK_q)
+      game->running = 0;
+  }
   const Uint8 *keyboard = SDL_GetKeyboardState(NULL);
   float dt = get_time_per_frame(previous_time);
   update_player(player, game, keyboard, dt);
   update_slime(player, slime, dt);
-  if (game->event.key.keysym.sym == SDLK_q)
-    game->running = 0;
 }
 
 void update_player(Player *player, Game *game, const Uint8 *keyboard,
