@@ -1,14 +1,52 @@
 #ifndef GAME_H
 #define GAME_H
 #include <SDL2/SDL_events.h>
+#include <SDL2/SDL_pixels.h>
+#include <SDL2/SDL_render.h>
+#include <SDL2/SDL_ttf.h>
+#include <SDL2/SDL_video.h>
 #define WINDOW_TITLE "Dungeon Survivor"
 #define WINDOW_WIDTH 800
 #define WINDOW_HEIGHT 600
 #define TILE_HEIGHT 32
 #define TILE_WIDTH 32
 
-#include <SDL2/SDL_render.h>
-#include <SDL2/SDL_video.h>
+typedef enum {
+  /// Shows Game Menu State
+  GAME_MENU,
+  /// Game Playing State
+  GAME_PLAYING,
+  /// Game Paused State
+  GAME_PAUSED,
+  /// Game Over State
+  GAME_OVER
+} GameState;
+
+typedef struct {
+  int x, y;
+  int w, h;
+  char *text;
+  SDL_Color foreground;
+  SDL_Color background;
+  SDL_Color border_color;
+  int border_width;
+} Button;
+
+typedef struct {
+  char player_health[64];
+} UIVars;
+
+typedef struct {
+  GameState state;
+  /// Heading font
+  TTF_Font *h1_font;
+  TTF_Font *button_font;
+  UIVars ui;
+} Window;
+
+typedef struct {
+  Button play_button;
+} Components;
 
 /// Game Struct for global properties
 typedef struct {
@@ -23,6 +61,8 @@ typedef struct {
   int window_height;
   /// Width of the window
   int window_width;
+  /// Components
+  Components components;
 } Game;
 
 /// Player Sprite
@@ -39,6 +79,10 @@ typedef struct {
   float speed;
   /// Slime's health
   int health;
+  /// Attack interval
+  float attack_interval;
+  /// Deals with damage
+  int damage;
 } Player;
 
 /// Slime Sprite
@@ -57,22 +101,33 @@ typedef struct {
   int health;
   /// Deals with damage
   int damage;
+  /// Attack Interval
+  float attack_interval;
   /// Radius around which the slime runs to player
   int detect_radius;
 } Slime;
 
-int sdl_initialize(Game *game);
+typedef struct {
+  int w, h;
+} Dims;
+
+int sdl_initialize(Game *game, Window *window);
 void game_cleanup(Game *game);
 void setup_screen(Game *game);
 void render_floor(Game *game);
-void handle_render(Game *game, Player *player, Slime *slime);
+void handle_render(Window *window, Game *game, Player *player, Slime *slime);
+void render_game_menu(Window *window, Game *game, Button *button);
+void render_text(TTF_Font *font, Game *game, const char *text, int x, int y,
+                 SDL_Color color);
 
 // Player functions
 void init_player(Game *game, Player *player);
-void render_player(Game *game, Player *player);
+void render_player(Window *window, Game *game, Player *player);
 
 // Slime functions
 void init_slime(Game *game, Slime *slime);
 void render_slime(Game *game, Slime *slime);
 
+void init_button(Game *game, Button *button, char *text);
+void render_button(Window *window, Game *game, Button *button);
 #endif
