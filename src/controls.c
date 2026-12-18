@@ -21,15 +21,29 @@ void handle_controls(Game *game, Player *player, Skeleton *skeleton,
 
 void update_player(Player *player, Game *game, const Uint8 *keyboard,
                    float dt) {
+  player->animation_timer += dt;
   float dx = 0.0f, dy = 0.0f;
-  if (keyboard[SDL_SCANCODE_W])
+  if (keyboard[SDL_SCANCODE_W]) {
+    player->direction.y = 1;
     dy -= 1.0f;
-  if (keyboard[SDL_SCANCODE_A])
-    dx -= 1.0f;
-  if (keyboard[SDL_SCANCODE_S])
+  }
+  if (keyboard[SDL_SCANCODE_S]) {
+    player->direction.y = -1;
     dy += 1.0f;
-  if (keyboard[SDL_SCANCODE_D])
+  }
+
+  if (keyboard[SDL_SCANCODE_A]) {
+    player->direction.x = -1;
+    dx -= 1.0f;
+  }
+  if (keyboard[SDL_SCANCODE_D]) {
+    player->direction.x = 1;
     dx += 1.0f;
+  }
+  player->moving = dx || dy ? 1 : 0;
+  if (!dx && dy)
+    player->direction.x = 0;
+
   if (dx != 0 && dy != 0) {
     dx *= 0.7071f;
     dy *= 0.7071f;
@@ -39,12 +53,12 @@ void update_player(Player *player, Game *game, const Uint8 *keyboard,
   player->y += dy * player->speed * dt;
   if (player->x < 0)
     player->x = 0;
-  else if (player->x + player->width > game->window_width)
-    player->x = game->window_width - player->width;
+  else if (player->x + player->w > game->window_width)
+    player->x = game->window_width - player->w;
   if (player->y < 0)
     player->y = 0;
-  else if (player->y + player->height > game->window_height)
-    player->y = game->window_height - player->height;
+  else if (player->y + player->h > game->window_height)
+    player->y = game->window_height - player->h;
 }
 
 void update_skeleton(Player *player, Skeleton *skeleton, float dt) {
