@@ -70,7 +70,8 @@ void setup_screen(Game *game) {
                             &game->window_height);
 }
 
-void handle_render(Window *window, Game *game, Player *player, Slime *slime) {
+void handle_render(Window *window, Game *game, Player *player,
+                   Skeleton *skeleton) {
   SDL_RenderClear(game->renderer);
   setup_screen(game);
   render_floor(game);
@@ -79,17 +80,17 @@ void handle_render(Window *window, Game *game, Player *player, Slime *slime) {
     render_game_menu(window, game, &game->components.play_button);
   } else if (window->state == GAME_PLAYING) {
     // logic handle_render
-    if (slime->x < player->x + player->width &&
-        slime->x + slime->width > player->x &&
-        slime->y < player->y + player->height &&
-        slime->y + slime->height > player->y &&
-        slime->attack_interval <= 0.0f) {
-      player->health -= slime->damage;
-      slime->attack_interval = 1.0f;
+    if (skeleton->x < player->x + player->width &&
+        skeleton->x + skeleton->width > player->x &&
+        skeleton->y < player->y + player->height &&
+        skeleton->y + skeleton->height > player->y &&
+        skeleton->attack_interval <= 0.0f) {
+      player->health -= skeleton->damage;
+      skeleton->attack_interval = 1.0f;
     }
     // logic ends
     render_player(window, game, player);
-    render_slime(game, slime);
+    render_skeleton(game, skeleton);
   } else if (window->state == GAME_PAUSED) {
   } else {
   }
@@ -168,22 +169,22 @@ void render_player(Window *window, Game *game, Player *player) {
   render_health_bar(game, player);
 }
 
-void init_slime(Game *game, Slime *slime) {
-  slime->height = 16;
-  slime->width = 16;
-  slime->damage = 10;
-  slime->health = 40;
-  slime->speed = 50.0f;
-  slime->detect_radius = 400;
-  // TODO : make sure slime isn't generated right beside the player
+void init_skeleton(Game *game, Skeleton *skeleton) {
+  skeleton->height = 16;
+  skeleton->width = 16;
+  skeleton->damage = 10;
+  skeleton->health = 40;
+  skeleton->speed = 50.0f;
+  skeleton->detect_radius = 400;
+  // TODO : make sure skeleton isn't generated right beside the player
   // i.e, Create a restrictive boundary around the player where slime cannot be
   // spawned
-  slime->x = (int)get_random(game->window_width - slime->width);
-  slime->y = (int)get_random(game->window_height - slime->height);
+  skeleton->x = (int)get_random(game->window_width - skeleton->width);
+  skeleton->y = (int)get_random(game->window_height - skeleton->height);
 }
 
-void render_slime(Game *game, Slime *slime) {
-  SDL_Rect rect = {slime->x, slime->y, slime->width, slime->height};
+void render_skeleton(Game *game, Skeleton *skeleton) {
+  SDL_Rect rect = {skeleton->x, skeleton->y, skeleton->width, skeleton->height};
   SDL_SetRenderDrawColor(game->renderer, 255, 100, 0, 255);
   SDL_RenderFillRect(game->renderer, &rect);
 }

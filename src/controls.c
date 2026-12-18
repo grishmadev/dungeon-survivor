@@ -7,7 +7,7 @@
 #include <SDL2/SDL_scancode.h>
 #include <math.h>
 
-void handle_controls(Game *game, Player *player, Slime *slime,
+void handle_controls(Game *game, Player *player, Skeleton *skeleton,
                      Uint64 *previous_time) {
   while (SDL_PollEvent(&game->event)) {
     if (game->event.type == SDL_QUIT || game->event.key.keysym.sym == SDLK_q)
@@ -16,7 +16,7 @@ void handle_controls(Game *game, Player *player, Slime *slime,
   const Uint8 *keyboard = SDL_GetKeyboardState(NULL);
   float dt = get_time_per_frame(previous_time);
   update_player(player, game, keyboard, dt);
-  update_slime(player, slime, dt);
+  update_skeleton(player, skeleton, dt);
 }
 
 void update_player(Player *player, Game *game, const Uint8 *keyboard,
@@ -47,13 +47,13 @@ void update_player(Player *player, Game *game, const Uint8 *keyboard,
     player->y = game->window_height - player->height;
 }
 
-void update_slime(Player *player, Slime *slime, float dt) {
-  slime->attack_interval -= dt;
-  float dx = player->x - slime->x;
-  float dy = player->y - slime->y;
+void update_skeleton(Player *player, Skeleton *skeleton, float dt) {
+  skeleton->attack_interval -= dt;
+  float dx = player->x - skeleton->x;
+  float dy = player->y - skeleton->y;
 
   float dist_sqr = dx * dx + dy * dy;
-  float detect_sqr = slime->detect_radius * slime->detect_radius;
+  float detect_sqr = skeleton->detect_radius * skeleton->detect_radius;
 
   if (dist_sqr < 0.1f || dist_sqr > detect_sqr)
     return;
@@ -63,6 +63,6 @@ void update_slime(Player *player, Slime *slime, float dt) {
   float dir_x = dx * inv_dist;
   float dir_y = dy * inv_dist;
 
-  slime->x += slime->speed * dir_x * dt;
-  slime->y += slime->speed * dir_y * dt;
+  skeleton->x += skeleton->speed * dir_x * dt;
+  skeleton->y += skeleton->speed * dir_y * dt;
 }

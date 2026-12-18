@@ -77,7 +77,7 @@ typedef struct {
   int height;
   /// Speed of Player's movement
   float speed;
-  /// Slime's health
+  /// Player's health
   int health;
   /// Attack interval
   float attack_interval;
@@ -85,11 +85,11 @@ typedef struct {
   int damage;
 } Player;
 
-/// Slime Sprite
+/// Skeleton Sprite
 typedef struct {
-  /// Slime's horizontal position
+  /// Skeleton's horizontal position
   float x;
-  /// Slime's vertical position
+  /// Skeleton's vertical position
   float y;
   /// Player's horizontal hitbox
   int width;
@@ -97,15 +97,15 @@ typedef struct {
   int height;
   /// Speed of Sprite's movement
   float speed;
-  /// Slime's health
+  /// Skeleton's health
   int health;
   /// Deals with damage
   int damage;
   /// Attack Interval
   float attack_interval;
-  /// Radius around which the slime runs to player
+  /// Radius around which the Skeleton runs to player
   int detect_radius;
-} Slime;
+} Skeleton;
 
 typedef struct {
   int w, h;
@@ -115,7 +115,8 @@ int sdl_initialize(Game *game, Window *window);
 void game_cleanup(Game *game);
 void setup_screen(Game *game);
 void render_floor(Game *game);
-void handle_render(Window *window, Game *game, Player *player, Slime *slime);
+void handle_render(Window *window, Game *game, Player *player,
+                   Skeleton *skeleton);
 void render_game_menu(Window *window, Game *game, Button *button);
 void render_text(TTF_Font *font, Game *game, const char *text, int x, int y,
                  SDL_Color color);
@@ -124,9 +125,9 @@ void render_text(TTF_Font *font, Game *game, const char *text, int x, int y,
 void init_player(Game *game, Player *player);
 void render_player(Window *window, Game *game, Player *player);
 
-// Slime functions
-void init_slime(Game *game, Slime *slime);
-void render_slime(Game *game, Slime *slime);
+// Skeleton functions
+void init_skeleton(Game *game, Skeleton *skeleton);
+void render_skeleton(Game *game, Skeleton *skeleton);
 
 void init_button(Game *game, Button *button, char *text);
 void render_button(Window *window, Game *game, Button *button);

@@ -16,17 +16,17 @@ int main() {
   Window window;
   Game game;
   Player player;
-  Slime slime;
+  Skeleton skeleton;
   if (sdl_initialize(&game, &window)) {
     game_cleanup(&game);
     return EXIT_FAILURE;
   };
   init_player(&game, &player);
-  init_slime(&game, &slime);
+  init_skeleton(&game, &skeleton);
   Uint64 previous_time = SDL_GetPerformanceCounter();
   while (game.running) {
-    handle_controls(&game, &player, &slime, &previous_time);
-    handle_render(&window, &game, &player, &slime);
+    handle_controls(&game, &player, &skeleton, &previous_time);
+    handle_render(&window, &game, &player, &skeleton);
   }
   return EXIT_SUCCESS;
   game_cleanup(&game);
