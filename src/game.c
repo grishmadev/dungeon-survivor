@@ -14,6 +14,13 @@
 #include <stdlib.h>
 #include <threads.h>
 
+void load_texture(SDL_Renderer *renderer, const char *path,
+                  SDL_Texture **target) {
+  *target = IMG_LoadTexture(renderer, path);
+  if (!target)
+    fprintf(stderr, "Sprite loading error: %s\n", IMG_GetError());
+}
+
 int sdl_initialize(Game *game, Window *window) {
   if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS) < 0) {
     fprintf(stderr, "SDL initialization failed: %s\n", SDL_GetError());
@@ -59,6 +66,34 @@ int sdl_initialize(Game *game, Window *window) {
     return EXIT_FAILURE;
   }
   setup_screen(game);
+
+  // Initializing Textures
+  // PLayer
+  PlayerTextures player_textures;
+  load_texture(game->renderer, "assets/sprites/man/idle-down.png",
+               &player_textures.idle_down);
+  load_texture(game->renderer, "assets/sprites/man/idle-side.png",
+               &player_textures.idle_side);
+  load_texture(game->renderer, "assets/sprites/man/idle-up.png",
+               &player_textures.idle_up);
+  load_texture(game->renderer, "assets/sprites/man/run-down.png",
+               &player_textures.run_down);
+  load_texture(game->renderer, "assets/sprites/man/run-side.png",
+               &player_textures.run_side);
+  load_texture(game->renderer, "assets/sprites/man/run-up.png",
+               &player_textures.run_up);
+  game->textures.player = player_textures;
+  // Skeleton
+  SkeletonTextures skeleton_textures;
+  load_texture(game->renderer, "assets/sprites/skeleton/idle.png",
+               &skeleton_textures.idle);
+  load_texture(game->renderer, "assets/sprites/skeleton/run.png",
+               &skeleton_textures.run);
+  load_texture(game->renderer, "assets/sprites/skeleton/death.png",
+               &skeleton_textures.death);
+  game->textures.skeleton = skeleton_textures;
+
+  // Initialing button `Play`
   init_button(game, &game->components.play_button, "Play");
   game->running = 1;
   return EXIT_SUCCESS;
@@ -86,17 +121,23 @@ void handle_render(Window *window, Game *game, Player *player,
     render_game_menu(window, game, &game->components.play_button);
   } else if (window->state == GAME_PLAYING) {
     // logic handle_render
-    if (skeleton->x < player->x + player->width &&
-        skeleton->x + skeleton->width > player->x &&
-        skeleton->y < player->y + player->height &&
-        skeleton->y + skeleton->height > player->y &&
+    float skeleton_w_half = (float)skeleton->w / 2;
+    float skeleton_h_half = (float)skeleton->h / 2;
+    float player_w_half = (float)player->w / 2;
+    float player_h_half = (float)player->h / 2;
+    // checks if the mob is within the player's range.
+    // If so reduce damage
+    if (skeleton->x + skeleton_w_half > player->x - player_w_half &&
+        skeleton->x - skeleton_w_half < player->x + player_w_half &&
+        skeleton->y + skeleton_h_half > player->y - player_h_half &&
+        skeleton->y - skeleton_h_half < player->y + player_h_half &&
         skeleton->attack_interval <= 0.0f) {
       player->health -= skeleton->damage;
       skeleton->attack_interval = 1.0f;
     }
     // logic ends
-    render_player(window, game, player);
-    animate_player(game, player);
+    render_player(game, player);
+    animate_player(player);
     render_skeleton(game, skeleton);
   } else if (window->state == GAME_PAUSED) {
   } else {
@@ -148,31 +189,6 @@ void render_text(TTF_Font *font, Game *game, const char *text, int x, int y,
   SDL_FreeSurface(surface);
 }
 
-void init_player(Game *game, Player *player) {
-  player->width = 24;
-  player->height = 24;
-  player->x = (float)game->window_width / 2;
-  player->y = (float)game->window_height / 2;
-  player->health = 100;
-  player->speed = 220.0f;
-  player->damage = 10;
-  player->attack_interval = 0.5f;
-  player->texture =
-      IMG_LoadTexture(game->renderer, "assets/sprites/man/idle-down.png");
-  if (!player->texture) {
-    fprintf(stderr, "Sprite loading error: %s\n", IMG_GetError());
-    return;
-  }
-  player->frame = (Dims){64, 64};
-  player->frame_count = 4;
-}
-
-void animate_player(Game *game, Player *player) {
-  SDL_Rect src = {0, 0, player->frame.w, player->frame.h};
-  SDL_Rect dst = {player->x, player->y, player->frame.w, player->frame.h};
-  SDL_RenderCopy(game->renderer, player->texture, &src, &dst);
-}
-
 void render_health_bar(Game *game, Player *player) {
   SDL_Rect health_rect_outline = {10, 10, 200, 30};
   SDL_SetRenderDrawColor(game->renderer, 150, 150, 150, 255);
@@ -183,12 +199,56 @@ void render_health_bar(Game *game, Player *player) {
   SDL_RenderFillRect(game->renderer, &health_rect);
 }
 
-void render_player(Window *window, Game *game, Player *player) {
-  SDL_Rect rect = {player->x, player->y, player->width, player->height};
-  SDL_SetRenderDrawColor(game->renderer, 100, 100, 80, 255);
-  SDL_RenderFillRect(game->renderer, &rect);
-  if (window) {
+void init_player(Game *game, Player *player) {
+  player->w = 20;
+  player->h = 30;
+  player->x = (float)game->window_width / 2;
+  player->y = (float)game->window_height / 2;
+  player->health = 100;
+  player->speed = 220.0f;
+  player->damage = 10;
+  player->attack_interval = 0.5f;
+  player->direction.y = -1;
+  player->direction.x = 0;
+  player->cur_frame = 0;
+}
+
+void animate_player(Player *player) {
+  if (player->animation_timer >= 0.12f) {
+    player->animation_timer = 0.0f;
+    player->cur_frame = (player->cur_frame + 1) % TOTAL_PLAYER_FRAMES;
   }
+}
+
+void render_player(Game *game, Player *player) {
+  SDL_Rect rect = {player->x - ((float)player->w / 2),
+                   player->y - ((float)player->h / 2), player->w, player->h};
+  SDL_SetRenderDrawColor(game->renderer, 100, 255, 80, 100);
+  SDL_RenderFillRect(game->renderer, &rect);
+
+  SDL_Rect src = {FRAME_SIZE * player->cur_frame, 0, FRAME_SIZE, FRAME_SIZE};
+  SDL_Rect dst = {player->x - ((float)FRAME_SIZE / 2),
+                  player->y - ((float)FRAME_SIZE / 2), FRAME_SIZE, FRAME_SIZE};
+  if (player->direction.x == -1)
+    SDL_RenderCopyEx(game->renderer,
+                     player->moving ? game->textures.player.run_side
+                                    : game->textures.player.idle_side,
+                     &src, &dst, 0.0, NULL, SDL_FLIP_HORIZONTAL);
+  else if (player->direction.x == 1)
+    SDL_RenderCopy(game->renderer,
+                   player->moving ? game->textures.player.run_side
+                                  : game->textures.player.idle_side,
+                   &src, &dst);
+  else if (player->direction.y == -1)
+    SDL_RenderCopy(game->renderer,
+                   player->moving ? game->textures.player.run_down
+                                  : game->textures.player.idle_down,
+                   &src, &dst);
+  else if (player->direction.y == 1)
+    SDL_RenderCopy(game->renderer,
+                   player->moving ? game->textures.player.run_up
+                                  : game->textures.player.idle_up,
+                   &src, &dst);
   render_health_bar(game, player);
 }
 
