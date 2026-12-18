@@ -10,6 +10,8 @@
 #define WINDOW_HEIGHT 600
 #define TILE_HEIGHT 32
 #define TILE_WIDTH 32
+#define TOTAL_PLAYER_FRAMES 4
+#define FRAME_SIZE 64
 
 typedef struct {
   int w, h;
@@ -49,6 +51,26 @@ typedef struct {
 } Window;
 
 typedef struct {
+  SDL_Texture *idle_down;
+  SDL_Texture *idle_side;
+  SDL_Texture *idle_up;
+  SDL_Texture *run_down;
+  SDL_Texture *run_side;
+  SDL_Texture *run_up;
+} PlayerTextures;
+
+typedef struct {
+  SDL_Texture *idle;
+  SDL_Texture *run;
+  SDL_Texture *death;
+} SkeletonTextures;
+
+typedef struct {
+  PlayerTextures player;
+  SkeletonTextures skeleton;
+} Textures;
+
+typedef struct {
   Button play_button;
 } Components;
 
@@ -67,7 +89,21 @@ typedef struct {
   int window_width;
   /// Components
   Components components;
+  /// Sprite Textures
+  Textures textures;
 } Game;
+
+/// Directions on player facing side
+typedef struct {
+  /// Indicating which side the player is facing
+  /// -1 = down/left
+  /// 0 = none
+  /// 1 = up/right
+  ///
+  /// NOTE: only `x` can be 0 as the player will be facing down directly, but
+  /// not both `x = 0` & `y = 0` then player will have nothing to face toward
+  int y, x;
+} Directions;
 
 /// Player Sprite
 typedef struct {
@@ -76,9 +112,9 @@ typedef struct {
   /// Player's vertical position
   float y;
   /// Player's horizontal hitbox
-  int width;
-  /// Player's vertical hitbox
-  int height;
+  int w,
+      /// Player's vertical hitbox
+      h;
   /// Speed of Player's movement
   float speed;
   /// Player's health
@@ -87,12 +123,16 @@ typedef struct {
   float attack_interval;
   /// Deals with damage
   int damage;
-  /// Sprite image
-  SDL_Texture *texture;
-  /// Frame dimensions
-  Dims frame;
-  /// Total frames in the texture
-  int frame_count;
+  /// Timeline for animation frames
+  float animation_timer;
+  /// Current frames in the texture
+  int cur_frame;
+  /// Boolean for moving or not
+  /// 0 = idle
+  /// 1 = moving
+  int moving;
+  /// Directions that the player is facing
+  Directions direction;
 } Player;
 
 /// Skeleton Sprite
