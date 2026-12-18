@@ -11,6 +11,10 @@
 #define TILE_HEIGHT 32
 #define TILE_WIDTH 32
 
+typedef struct {
+  int w, h;
+} Dims;
+
 typedef enum {
   /// Shows Game Menu State
   GAME_MENU,
@@ -83,6 +87,12 @@ typedef struct {
   float attack_interval;
   /// Deals with damage
   int damage;
+  /// Sprite image
+  SDL_Texture *texture;
+  /// Frame dimensions
+  Dims frame;
+  /// Total frames in the texture
+  int frame_count;
 } Player;
 
 /// Skeleton Sprite
@@ -107,10 +117,6 @@ typedef struct {
   int detect_radius;
 } Skeleton;
 
-typedef struct {
-  int w, h;
-} Dims;
-
 int sdl_initialize(Game *game, Window *window);
 void game_cleanup(Game *game);
 void setup_screen(Game *game);
@@ -124,6 +130,7 @@ void render_text(TTF_Font *font, Game *game, const char *text, int x, int y,
 // Player functions
 void init_player(Game *game, Player *player);
 void render_player(Window *window, Game *game, Player *player);
+void animate_player(Game *game, Player *player);
 
 // Skeleton functions
 void init_skeleton(Game *game, Skeleton *skeleton);

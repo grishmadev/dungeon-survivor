@@ -2,6 +2,7 @@
 #include "utils.h"
 #include <SDL2/SDL.h>
 #include <SDL2/SDL_events.h>
+#include <SDL2/SDL_image.h>
 #include <SDL2/SDL_pixels.h>
 #include <SDL2/SDL_rect.h>
 #include <SDL2/SDL_render.h>
@@ -23,6 +24,11 @@ int sdl_initialize(Game *game, Window *window) {
     fprintf(stderr, "TTF initialization failed: %s\n", SDL_GetError());
     return EXIT_FAILURE;
   };
+
+  if (!(IMG_Init(IMG_INIT_PNG) & IMG_INIT_PNG)) {
+    fprintf(stderr, "Image initialization failed: %s\n", IMG_GetError());
+    return EXIT_FAILURE;
+  }
 
   // setting game state (menu at first)
   window->state = GAME_MENU;
@@ -90,6 +96,7 @@ void handle_render(Window *window, Game *game, Player *player,
     }
     // logic ends
     render_player(window, game, player);
+    animate_player(game, player);
     render_skeleton(game, skeleton);
   } else if (window->state == GAME_PAUSED) {
   } else {
@@ -148,6 +155,22 @@ void init_player(Game *game, Player *player) {
   player->y = (float)game->window_height / 2;
   player->health = 100;
   player->speed = 220.0f;
+  player->damage = 10;
+  player->attack_interval = 0.5f;
+  player->texture =
+      IMG_LoadTexture(game->renderer, "assets/sprites/man/idle-down.png");
+  if (!player->texture) {
+    fprintf(stderr, "Sprite loading error: %s\n", IMG_GetError());
+    return;
+  }
+  player->frame = (Dims){64, 64};
+  player->frame_count = 4;
+}
+
+void animate_player(Game *game, Player *player) {
+  SDL_Rect src = {0, 0, player->frame.w, player->frame.h};
+  SDL_Rect dst = {player->x, player->y, player->frame.w, player->frame.h};
+  SDL_RenderCopy(game->renderer, player->texture, &src, &dst);
 }
 
 void render_health_bar(Game *game, Player *player) {
