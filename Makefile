@@ -1,8 +1,8 @@
 CC := gcc
-CFLAGS := -lm -std=c17 -Wall -Wextra -Werror -Iinclude $(shell sdl2-config --cflags)
-LDLIBS := $(shell sdl2-config --libs)
+CFLAGS := -lm -std=c17 -Wall -Wextra -Werror -Iinclude $(shell sdl2-config --cflags) $(shell pkg-config --cflags SDL2_ttf)
+LDLIBS := $(shell sdl2-config --libs) $(shell pkg-config --libs SDL2_ttf)
 TARGET := ./build/dungeon-survivor
-OBJS := ./build/main.o ./build/game.o ./build/controls.o ./build/utils.o
+OBJS := ./build/main.o ./build/game.o ./build/controls.o ./build/utils.o ./build/components.o
 
 .PHONY: all clean run
 
