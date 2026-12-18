@@ -7,16 +7,37 @@
 #include <SDL2/SDL_render.h>
 #include <SDL2/SDL_surface.h>
 #include <SDL2/SDL_timer.h>
+#include <SDL2/SDL_ttf.h>
 #include <SDL2/SDL_video.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <threads.h>
 
-int sdl_initialize(Game *game) {
+int sdl_initialize(Game *game, Window *window) {
   if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS) < 0) {
     fprintf(stderr, "SDL initialization failed: %s\n", SDL_GetError());
     return EXIT_FAILURE;
   }
+
+  if (TTF_Init() < 0) {
+    fprintf(stderr, "TTF initialization failed: %s\n", SDL_GetError());
+    return EXIT_FAILURE;
+  };
+
+  // setting game state (menu at first)
+  window->state = GAME_MENU;
+  // initializing Header font
+  window->h1_font = TTF_OpenFont("assets/fonts/zedmono-regular.ttf", 20);
+  if (!window->h1_font) {
+    printf("Font loading failed: %s\n", TTF_GetError());
+    return EXIT_FAILURE;
+  }
+  window->button_font = TTF_OpenFont("assets/fonts/zedmono-regular.ttf", 16);
+  if (!window->button_font) {
+    printf("Font loading failed: %s\n", TTF_GetError());
+    return EXIT_FAILURE;
+  }
+
   game->window = SDL_CreateWindow(
       WINDOW_TITLE, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
       WINDOW_WIDTH, WINDOW_HEIGHT, SDL_WINDOW_SHOWN | SDL_WINDOW_RESIZABLE);
@@ -24,15 +45,16 @@ int sdl_initialize(Game *game) {
     fprintf(stderr, "Create Window: %s\n", SDL_GetError());
     return EXIT_FAILURE;
   }
+
   game->renderer = SDL_CreateRenderer(
       game->window, -1, SDL_RENDERER_ACCELERATED | SDL_RENDERER_PRESENTVSYNC);
   if (!game->renderer) {
     perror("Create Renderer");
     return EXIT_FAILURE;
   }
-
-  game->running = 1;
   setup_screen(game);
+  init_button(game, &game->components.play_button, "Play");
+  game->running = 1;
   return EXIT_SUCCESS;
 }
 
@@ -43,33 +65,53 @@ void game_cleanup(Game *game) {
   exit(0);
 }
 
-void handle_render(Game *game, Player *player, Slime *slime) {
-  setup_screen(game);
-  render_floor(game);
-  render_player(game, player);
-  render_slime(game, slime);
-  SDL_RenderPresent(game->renderer);
-};
-
 void setup_screen(Game *game) {
   SDL_GetRendererOutputSize(game->renderer, &game->window_width,
                             &game->window_height);
 }
 
+void handle_render(Window *window, Game *game, Player *player, Slime *slime) {
+  SDL_RenderClear(game->renderer);
+  setup_screen(game);
+  render_floor(game);
+
+  if (window->state == GAME_MENU) {
+    render_game_menu(window, game, &game->components.play_button);
+  } else if (window->state == GAME_PLAYING) {
+    // logic handle_render
+    if (slime->x < player->x + player->width &&
+        slime->x + slime->width > player->x &&
+        slime->y < player->y + player->height &&
+        slime->y + slime->height > player->y &&
+        slime->attack_interval <= 0.0f) {
+      player->health -= slime->damage;
+      slime->attack_interval = 1.0f;
+    }
+    // logic ends
+    render_player(window, game, player);
+    render_slime(game, slime);
+  } else if (window->state == GAME_PAUSED) {
+  } else {
+  }
+  SDL_RenderPresent(game->renderer);
+};
+
+void render_game_menu(Window *window, Game *game, Button *button) {
+  render_button(window, game, button);
+}
+
 void render_floor(Game *game) {
   SDL_SetRenderDrawColor(game->renderer, 25, 25, 29, 255);
-  SDL_RenderClear(game->renderer);
 
   for (int y = 0; y < game->window_height; y += TILE_HEIGHT) {
-
     for (int x = 0; x < game->window_width; x += TILE_WIDTH) {
       SDL_Rect tile = {x, y, TILE_WIDTH, TILE_HEIGHT};
       // Draw floor
-      SDL_SetRenderDrawColor(game->renderer, 53, 53, 59, 255);
-      SDL_RenderDrawRect(game->renderer, &tile);
+      SDL_SetRenderDrawColor(game->renderer, 100, 100, 100, 255);
+      SDL_RenderFillRect(game->renderer, &tile);
 
       // Draw tiles
-      SDL_SetRenderDrawColor(game->renderer, 30, 30, 34, 255);
+      SDL_SetRenderDrawColor(game->renderer, 80, 80, 80, 255);
       SDL_RenderDrawRect(game->renderer, &tile);
 
       // Draw small details
@@ -79,20 +121,51 @@ void render_floor(Game *game) {
   }
 }
 
+void render_text(TTF_Font *font, Game *game, const char *text, int x, int y,
+                 SDL_Color color) {
+  SDL_Surface *surface = TTF_RenderUTF8_Blended(font, text, color);
+  if (!surface) {
+    printf("Text rendering failed: %s\n", TTF_GetError());
+    exit(1);
+  }
+  SDL_Texture *texture = SDL_CreateTextureFromSurface(game->renderer, surface);
+  if (!texture) {
+    printf("Texture creation failed: %s\n", SDL_GetError());
+    SDL_FreeSurface(surface);
+    exit(1);
+  }
+  SDL_Rect rect = {x, y, surface->w, surface->h};
+  SDL_RenderCopy(game->renderer, texture, NULL, &rect);
+  SDL_DestroyTexture(texture);
+  SDL_FreeSurface(surface);
+}
+
 void init_player(Game *game, Player *player) {
   player->width = 24;
   player->height = 24;
   player->x = (float)game->window_width / 2;
   player->y = (float)game->window_height / 2;
   player->health = 100;
-  player->speed = 440.0f;
+  player->speed = 220.0f;
 }
 
-void render_player(Game *game, Player *player) {
-  SDL_Rect rect = {
-      .x = player->x, .y = player->y, .w = player->width, .h = player->height};
-  SDL_SetRenderDrawColor(game->renderer, 100, 100, 100, 255);
+void render_health_bar(Game *game, Player *player) {
+  SDL_Rect health_rect_outline = {10, 10, 200, 30};
+  SDL_SetRenderDrawColor(game->renderer, 150, 150, 150, 255);
+  SDL_RenderDrawRect(game->renderer, &health_rect_outline);
+  SDL_Rect health_rect = {10, 10, ((float)player->health / 100.0f) * 200.0f,
+                          30};
+  SDL_SetRenderDrawColor(game->renderer, 255, 0, 0, 255);
+  SDL_RenderFillRect(game->renderer, &health_rect);
+}
+
+void render_player(Window *window, Game *game, Player *player) {
+  SDL_Rect rect = {player->x, player->y, player->width, player->height};
+  SDL_SetRenderDrawColor(game->renderer, 100, 100, 80, 255);
   SDL_RenderFillRect(game->renderer, &rect);
+  if (window) {
+  }
+  render_health_bar(game, player);
 }
 
 void init_slime(Game *game, Slime *slime) {
@@ -100,9 +173,9 @@ void init_slime(Game *game, Slime *slime) {
   slime->width = 16;
   slime->damage = 10;
   slime->health = 40;
-  slime->speed = 80.0f;
-  slime->detect_radius = 500;
-  // NOTE: make sure slime isn't generated right beside the player
+  slime->speed = 50.0f;
+  slime->detect_radius = 400;
+  // TODO : make sure slime isn't generated right beside the player
   // i.e, Create a restrictive boundary around the player where slime cannot be
   // spawned
   slime->x = (int)get_random(game->window_width - slime->width);

@@ -30,7 +30,6 @@ void update_player(Player *player, Game *game, const Uint8 *keyboard,
     dy += 1.0f;
   if (keyboard[SDL_SCANCODE_D])
     dx += 1.0f;
-
   if (dx != 0 && dy != 0) {
     dx *= 0.7071f;
     dy *= 0.7071f;
@@ -49,6 +48,7 @@ void update_player(Player *player, Game *game, const Uint8 *keyboard,
 }
 
 void update_slime(Player *player, Slime *slime, float dt) {
+  slime->attack_interval -= dt;
   float dx = player->x - slime->x;
   float dy = player->y - slime->y;
 

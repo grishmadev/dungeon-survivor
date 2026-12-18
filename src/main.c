@@ -8,14 +8,16 @@
 #include <SDL2/SDL_stdinc.h>
 #include <SDL2/SDL_surface.h>
 #include <SDL2/SDL_timer.h>
+#include <SDL2/SDL_ttf.h>
 #include <SDL2/SDL_video.h>
 #include <stdlib.h>
 
 int main() {
+  Window window;
   Game game;
   Player player;
   Slime slime;
-  if (sdl_initialize(&game)) {
+  if (sdl_initialize(&game, &window)) {
     game_cleanup(&game);
     return EXIT_FAILURE;
   };
@@ -24,7 +26,7 @@ int main() {
   Uint64 previous_time = SDL_GetPerformanceCounter();
   while (game.running) {
     handle_controls(&game, &player, &slime, &previous_time);
-    handle_render(&game, &player, &slime);
+    handle_render(&window, &game, &player, &slime);
   }
   return EXIT_SUCCESS;
   game_cleanup(&game);
