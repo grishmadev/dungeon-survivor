@@ -80,25 +80,6 @@ typedef struct {
   Button play_button;
 } Components;
 
-/// Game Struct for global properties
-typedef struct {
-  SDL_Window *window;
-  SDL_Renderer *renderer;
-  SDL_Event event;
-  /// States if game is running or not.
-  /// 1 = Running
-  /// 0 = Stopped
-  int running;
-  /// Height of the window
-  int window_height;
-  /// Width of the window
-  int window_width;
-  /// Components
-  Components components;
-  /// Sprite Textures
-  Textures textures;
-} Game;
-
 /// Directions on player facing side
 typedef struct {
   /// Indicating which side the player is facing
@@ -166,6 +147,33 @@ typedef struct {
   int direction;
   float animation_timer;
 } Skeleton;
+
+typedef struct {
+  Skeleton *skeletons;
+  size_t skeleton_size;
+  size_t skeleton_capacity;
+} Enemies;
+
+/// Game Struct for global properties
+typedef struct {
+  SDL_Window *window;
+  SDL_Renderer *renderer;
+  SDL_Event event;
+  /// States if game is running or not.
+  /// 1 = Running
+  /// 0 = Stopped
+  int running;
+  /// Height of the window
+  int window_height;
+  /// Width of the window
+  int window_width;
+  /// Components
+  Components components;
+  /// Sprite Textures
+  Textures textures;
+  /// Enemies
+  Enemies enemies;
+} Game;
 
 int sdl_initialize(Game *game, Window *window);
 void game_cleanup(Game *game);
