@@ -83,6 +83,12 @@ int sdl_initialize(Game *game, Window *window) {
                &player_textures.run_side);
   load_texture(game->renderer, "assets/sprites/man/run-up.png",
                &player_textures.run_up);
+  load_texture(game->renderer, "assets/sprites/man/hit-down.png",
+               &player_textures.hit_down);
+  load_texture(game->renderer, "assets/sprites/man/hit-side.png",
+               &player_textures.hit_side);
+  load_texture(game->renderer, "assets/sprites/man/hit-up.png",
+               &player_textures.hit_up);
   game->textures.player = player_textures;
   // Skeleton
   SkeletonTextures skeleton_textures;
@@ -146,6 +152,15 @@ void handle_render(Window *window, Game *game, Player *player,
       skeleton->attack_interval = 1.0f;
       if (player->health <= 0.0f)
         window->state = GAME_OVER;
+    }
+
+    if (player->attack_interval > 0.0f &&
+        player->attack_interval < PLAYER_ATTACK_INTERVAL &&
+        player->x + player->attack_radius >= skeleton->x - skeleton_w_half &&
+        player->x - player->attack_radius <= skeleton->x + skeleton_w_half &&
+        player->y + player->attack_radius >= skeleton->y - skeleton_h_half &&
+        player->y - player->attack_radius <= skeleton->y + skeleton_h_half) {
+      skeleton->health -= player->damage;
     }
     // logic ends
     render_player(game, player);
@@ -239,12 +254,14 @@ void init_player(Game *game, Player *player) {
   player->x = (float)game->window_width / 2;
   player->y = (float)game->window_height / 2;
   player->health = 100;
-  player->speed = 220.0f;
+  player->speed = 110.0f;
   player->damage = 10;
-  player->attack_interval = 0.5f;
+  player->attack_interval = 0.0f;
   player->direction.y = -1;
   player->direction.x = 0;
   player->cur_frame = 0;
+  player->attack_radius = 20;
+  player->moving = 0;
 }
 
 void render_player(Game *game, Player *player) {
@@ -256,9 +273,20 @@ void render_player(Game *game, Player *player) {
   // SDL_SetRenderDrawColor(game->renderer, 100, 255, 80, 100);
   // SDL_RenderFillRect(game->renderer, &rect);
 
+  int attacking = player->attack_interval != 0.0f;
   if (player->animation_timer >= 0.12f) {
     player->animation_timer = 0.0f;
-    player->cur_frame = (player->cur_frame + 1) % TOTAL_PLAYER_FRAMES;
+    // if attacking, put hit frames
+    // else if moving, put run frarmes
+    // else put idle frames
+    int frames = attacking        ? PLAYER_HIT_FRAMES
+                 : player->moving ? PLAYER_RUN_FRAMES
+                                  : PLAYER_IDLE_FRAMES;
+    player->cur_frame = (player->cur_frame + 1) % frames;
+
+    // if player is attacking & attack animation is at its last frame
+    if (player->attack_interval >= PLAYER_ATTACK_INTERVAL)
+      player->attack_interval = 0;
   }
   SDL_Rect src = {PLAYER_FRAME_SIZE * player->cur_frame, 0, PLAYER_FRAME_SIZE,
                   PLAYER_FRAME_SIZE};
@@ -267,23 +295,27 @@ void render_player(Game *game, Player *player) {
                   PLAYER_FRAME_SIZE};
   if (player->direction.x == -1)
     SDL_RenderCopyEx(game->renderer,
-                     player->moving ? game->textures.player.run_side
-                                    : game->textures.player.idle_side,
+                     attacking        ? game->textures.player.hit_side
+                     : player->moving ? game->textures.player.run_side
+                                      : game->textures.player.idle_side,
                      &src, &dst, 0.0, NULL, SDL_FLIP_HORIZONTAL);
   else if (player->direction.x == 1)
     SDL_RenderCopy(game->renderer,
-                   player->moving ? game->textures.player.run_side
-                                  : game->textures.player.idle_side,
+                   attacking        ? game->textures.player.hit_side
+                   : player->moving ? game->textures.player.run_side
+                                    : game->textures.player.idle_side,
                    &src, &dst);
   else if (player->direction.y == -1)
     SDL_RenderCopy(game->renderer,
-                   player->moving ? game->textures.player.run_down
-                                  : game->textures.player.idle_down,
+                   attacking        ? game->textures.player.hit_down
+                   : player->moving ? game->textures.player.run_down
+                                    : game->textures.player.idle_down,
                    &src, &dst);
   else if (player->direction.y == 1)
     SDL_RenderCopy(game->renderer,
-                   player->moving ? game->textures.player.run_up
-                                  : game->textures.player.idle_up,
+                   attacking        ? game->textures.player.hit_up
+                   : player->moving ? game->textures.player.run_up
+                                    : game->textures.player.idle_up,
                    &src, &dst);
   render_health_bar(game, player);
 }
@@ -297,6 +329,7 @@ void init_skeleton(Game *game, Skeleton *skeleton) {
   skeleton->detect_radius = 400;
   skeleton->animation_timer = .0f;
   skeleton->attack_interval = 1.0f;
+  skeleton->is_dead = 0;
   skeleton->cur_frame = 0;
   // TODO : make sure skeleton isn't generated right beside the player
   // i.e, Create a restrictive boundary around the player where slime cannot be
@@ -314,7 +347,6 @@ void render_skeleton(Game *game, Skeleton *skeleton) {
   // SDL_SetRenderDrawColor(game->renderer, 255, 100, 0, 255);
   // SDL_RenderFillRect(game->renderer, &rect);
 
-  // printf("animation timer: %.2f\n", skeleton->animation_timer);
   if (skeleton->animation_timer >= 0.12f) {
     skeleton->animation_timer = 0.0f;
     int frames = skeleton->moving ? game->textures.skeleton.run_dims.w /
@@ -344,4 +376,5 @@ void render_skeleton(Game *game, Skeleton *skeleton) {
                    skeleton->moving ? game->textures.skeleton.run
                                     : game->textures.skeleton.idle,
                    &src, &dst);
+  printf("skeleton health: %d\n", skeleton->health);
 }

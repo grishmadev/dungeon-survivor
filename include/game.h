@@ -10,8 +10,11 @@
 #define WINDOW_HEIGHT 600
 #define TILE_HEIGHT 32
 #define TILE_WIDTH 32
-#define TOTAL_PLAYER_FRAMES 4
+#define PLAYER_IDLE_FRAMES 4
+#define PLAYER_HIT_FRAMES 4
+#define PLAYER_RUN_FRAMES 6
 #define PLAYER_FRAME_SIZE 64
+#define PLAYER_ATTACK_INTERVAL 0.5f
 
 typedef struct {
   /// Hiehgt of the element
@@ -60,6 +63,9 @@ typedef struct {
   SDL_Texture *run_down;
   SDL_Texture *run_side;
   SDL_Texture *run_up;
+  SDL_Texture *hit_down;
+  SDL_Texture *hit_side;
+  SDL_Texture *hit_up;
 } PlayerTextures;
 
 typedef struct {
@@ -120,6 +126,9 @@ typedef struct {
   int moving;
   /// Directions that the player is facing
   Directions direction;
+  /// Player's minimum attack radius needed for attacking mobs
+  /// measured in pixels
+  float attack_radius;
 } Player;
 
 /// Skeleton Sprite
@@ -142,10 +151,16 @@ typedef struct {
   float attack_interval;
   /// Radius around which the Skeleton runs to player
   int detect_radius;
+  /// Current Frame Number
   int cur_frame;
+  /// Boolean of is moving
   int moving;
+  /// Directions on skeleton's facing side
   int direction;
+  /// Skeleton's animation timer for deciding animtion frames
   float animation_timer;
+  /// Boolean for if the skeleton is dead
+  int is_dead;
 } Skeleton;
 
 typedef struct {
