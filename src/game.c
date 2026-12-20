@@ -3,6 +3,7 @@
 #include <SDL2/SDL.h>
 #include <SDL2/SDL_events.h>
 #include <SDL2/SDL_image.h>
+#include <SDL2/SDL_keycode.h>
 #include <SDL2/SDL_pixels.h>
 #include <SDL2/SDL_rect.h>
 #include <SDL2/SDL_render.h>
@@ -85,6 +86,7 @@ int sdl_initialize(Game *game, Window *window) {
   game->textures.player = player_textures;
   // Skeleton
   SkeletonTextures skeleton_textures;
+  int tw, th;
   load_texture(game->renderer, "assets/sprites/skeleton/idle.png",
                &skeleton_textures.idle);
   load_texture(game->renderer, "assets/sprites/skeleton/run.png",
@@ -93,6 +95,14 @@ int sdl_initialize(Game *game, Window *window) {
                &skeleton_textures.death);
   game->textures.skeleton = skeleton_textures;
 
+  SDL_QueryTexture(skeleton_textures.run, NULL, NULL, &tw, &th);
+  game->textures.skeleton.run_dims = (Dims){tw, th};
+
+  SDL_QueryTexture(skeleton_textures.idle, NULL, NULL, &tw, &th);
+  game->textures.skeleton.idle_dims = (Dims){tw, th};
+
+  SDL_QueryTexture(skeleton_textures.death, NULL, NULL, &tw, &th);
+  game->textures.skeleton.death_dims = (Dims){tw, th};
   // Initialing button `Play`
   init_button(game, &game->components.play_button, "Play");
   game->running = 1;
@@ -221,14 +231,19 @@ void animate_player(Player *player) {
 }
 
 void render_player(Game *game, Player *player) {
-  SDL_Rect rect = {player->x - ((float)player->w / 2),
-                   player->y - ((float)player->h / 2), player->w, player->h};
-  SDL_SetRenderDrawColor(game->renderer, 100, 255, 80, 100);
-  SDL_RenderFillRect(game->renderer, &rect);
 
-  SDL_Rect src = {FRAME_SIZE * player->cur_frame, 0, FRAME_SIZE, FRAME_SIZE};
-  SDL_Rect dst = {player->x - ((float)FRAME_SIZE / 2),
-                  player->y - ((float)FRAME_SIZE / 2), FRAME_SIZE, FRAME_SIZE};
+  // NOTE: Used for debugging
+  //
+  // SDL_Rect rect = {player->x - ((float)player->w / 2),
+  //                  player->y - ((float)player->h / 2), player->w, player->h};
+  // SDL_SetRenderDrawColor(game->renderer, 100, 255, 80, 100);
+  // SDL_RenderFillRect(game->renderer, &rect);
+
+  SDL_Rect src = {PLAYER_FRAME_SIZE * player->cur_frame, 0, PLAYER_FRAME_SIZE,
+                  PLAYER_FRAME_SIZE};
+  SDL_Rect dst = {player->x - ((float)PLAYER_FRAME_SIZE / 2),
+                  player->y - ((float)PLAYER_FRAME_SIZE / 2), PLAYER_FRAME_SIZE,
+                  PLAYER_FRAME_SIZE};
   if (player->direction.x == -1)
     SDL_RenderCopyEx(game->renderer,
                      player->moving ? game->textures.player.run_side
@@ -253,21 +268,58 @@ void render_player(Game *game, Player *player) {
 }
 
 void init_skeleton(Game *game, Skeleton *skeleton) {
-  skeleton->height = 16;
-  skeleton->width = 16;
+  skeleton->h = 28;
+  skeleton->w = 16;
   skeleton->damage = 10;
   skeleton->health = 40;
   skeleton->speed = 50.0f;
   skeleton->detect_radius = 400;
+  skeleton->animation_timer = 0.0;
+  skeleton->cur_frame = 0;
   // TODO : make sure skeleton isn't generated right beside the player
   // i.e, Create a restrictive boundary around the player where slime cannot be
   // spawned
-  skeleton->x = (int)get_random(game->window_width - skeleton->width);
-  skeleton->y = (int)get_random(game->window_height - skeleton->height);
+  skeleton->x = (int)get_random(game->window_width - skeleton->w);
+  skeleton->y = (int)get_random(game->window_height - skeleton->h);
 }
 
 void render_skeleton(Game *game, Skeleton *skeleton) {
-  SDL_Rect rect = {skeleton->x, skeleton->y, skeleton->width, skeleton->height};
-  SDL_SetRenderDrawColor(game->renderer, 255, 100, 0, 255);
-  SDL_RenderFillRect(game->renderer, &rect);
+  // NOTE: For debugging
+  //
+  // SDL_Rect rect = {skeleton->x - ((float)skeleton->w / 2),
+  //                  skeleton->y - ((float)skeleton->h / 2), skeleton->w,
+  //                  skeleton->h};
+  // SDL_SetRenderDrawColor(game->renderer, 255, 100, 0, 255);
+  // SDL_RenderFillRect(game->renderer, &rect);
+
+  // printf("animation timer: %.2f\n", skeleton->animation_timer);
+  if (skeleton->animation_timer >= 0.12f) {
+    skeleton->animation_timer = 0.0f;
+    int frames = skeleton->moving ? game->textures.skeleton.run_dims.w /
+                                        game->textures.skeleton.run_dims.h
+                                  : game->textures.skeleton.idle_dims.w /
+                                        game->textures.skeleton.idle_dims.h;
+    if (skeleton->moving)
+      skeleton->cur_frame = (skeleton->cur_frame + 1) % frames;
+    else
+      skeleton->cur_frame = (skeleton->cur_frame + 1) % frames;
+  }
+
+  int frame_size = skeleton->moving ? game->textures.skeleton.run_dims.h
+                                    : game->textures.skeleton.idle_dims.h;
+  int dst_y = skeleton->moving ? frame_size * 0.75 : frame_size / 2.0f;
+  SDL_Rect src = (SDL_Rect){frame_size * skeleton->cur_frame, 0, frame_size,
+                            frame_size},
+           dst = (SDL_Rect){(int)(skeleton->x - (float)frame_size / 2),
+                            (int)(skeleton->y - dst_y), frame_size, frame_size};
+  if (skeleton->direction == 1)
+    SDL_RenderCopyEx(game->renderer,
+                     skeleton->moving ? game->textures.skeleton.run
+                                      : game->textures.skeleton.idle,
+                     &src, &dst, 0.0, NULL, SDL_FLIP_HORIZONTAL);
+  else
+    SDL_RenderCopy(game->renderer,
+                   skeleton->moving ? game->textures.skeleton.run
+                                    : game->textures.skeleton.idle,
+                   &src, &dst);
 }

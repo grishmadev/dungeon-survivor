@@ -11,16 +11,19 @@
 #define TILE_HEIGHT 32
 #define TILE_WIDTH 32
 #define TOTAL_PLAYER_FRAMES 4
-#define FRAME_SIZE 64
+#define PLAYER_FRAME_SIZE 64
 
 typedef struct {
-  int w, h;
+  /// Hiehgt of the element
+  int w,
+      /// Width of the element
+      h;
 } Dims;
 
 typedef enum {
   /// Shows Game Menu State
   GAME_MENU,
-  /// Game Playing State
+  /// Game Playing Stat8
   GAME_PLAYING,
   /// Game Paused State
   GAME_PAUSED,
@@ -61,8 +64,11 @@ typedef struct {
 
 typedef struct {
   SDL_Texture *idle;
+  Dims idle_dims;
   SDL_Texture *run;
+  Dims run_dims;
   SDL_Texture *death;
+  Dims death_dims;
 } SkeletonTextures;
 
 typedef struct {
@@ -138,13 +144,13 @@ typedef struct {
 /// Skeleton Sprite
 typedef struct {
   /// Skeleton's horizontal position
-  float x;
-  /// Skeleton's vertical position
-  float y;
+  float x,
+      /// Skeleton's vertical position
+      y;
   /// Player's horizontal hitbox
-  int width;
-  /// Player's vertical hitbox
-  int height;
+  int w,
+      /// Player's vertical hitbox
+      h;
   /// Speed of Sprite's movement
   float speed;
   /// Skeleton's health
@@ -155,6 +161,10 @@ typedef struct {
   float attack_interval;
   /// Radius around which the Skeleton runs to player
   int detect_radius;
+  int cur_frame;
+  int moving;
+  int direction;
+  float animation_timer;
 } Skeleton;
 
 int sdl_initialize(Game *game, Window *window);
@@ -169,8 +179,8 @@ void render_text(TTF_Font *font, Game *game, const char *text, int x, int y,
 
 // Player functions
 void init_player(Game *game, Player *player);
-void render_player(Window *window, Game *game, Player *player);
-void animate_player(Game *game, Player *player);
+void render_player(Game *game, Player *player);
+void animate_player(Player *player);
 
 // Skeleton functions
 void init_skeleton(Game *game, Skeleton *skeleton);
