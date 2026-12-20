@@ -64,10 +64,10 @@ typedef struct {
 
 typedef struct {
   SDL_Texture *idle;
-  Dims idle_dims;
   SDL_Texture *run;
-  Dims run_dims;
   SDL_Texture *death;
+  Dims idle_dims;
+  Dims run_dims;
   Dims death_dims;
 } SkeletonTextures;
 
