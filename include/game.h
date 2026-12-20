@@ -182,6 +182,8 @@ void render_floor(Game *game);
 void handle_render(Window *window, Game *game, Player *player,
                    Skeleton *skeleton);
 void render_game_menu(Window *window, Game *game, Button *button);
+void render_game_over(Window *window, Game *game);
+void render_game_paused(Window *window, Game *game);
 void render_text(TTF_Font *font, Game *game, const char *text, int x, int y,
                  SDL_Color color);
 

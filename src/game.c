@@ -41,7 +41,7 @@ int sdl_initialize(Game *game, Window *window) {
   // setting game state (menu at first)
   window->state = GAME_MENU;
   // initializing Header font
-  window->h1_font = TTF_OpenFont("assets/fonts/zedmono-regular.ttf", 20);
+  window->h1_font = TTF_OpenFont("assets/fonts/zedmono-bold.ttf", 20);
   if (!window->h1_font) {
     printf("Font loading failed: %s\n", TTF_GetError());
     return EXIT_FAILURE;
@@ -149,10 +149,33 @@ void handle_render(Window *window, Game *game, Player *player,
     render_player(game, player);
     render_skeleton(game, skeleton);
   } else if (window->state == GAME_PAUSED) {
+    render_game_paused(window, game);
   } else {
+    // GAME OVER state
+    render_game_over(window, game);
   }
   SDL_RenderPresent(game->renderer);
 };
+
+void render_game_over(Window *window, Game *game) {
+  const char *text = "GAME OVER";
+  Dims dims;
+  TTF_SizeUTF8(window->h1_font, text, &dims.w, &dims.h);
+  int x = (game->window_width - dims.w) / 2.0f,
+      y = (game->window_height - dims.h) / 2.0f;
+  render_text(window->h1_font, game, text, x, y,
+              (SDL_Color){255, 255, 255, 255});
+}
+
+void render_game_paused(Window *window, Game *game) {
+  const char *text = "GAME PAUSED";
+  Dims dims;
+  TTF_SizeUTF8(window->h1_font, text, &dims.w, &dims.h);
+  int x = (game->window_width - dims.w) / 2.0f,
+      y = (game->window_height - dims.h) / 2.0f;
+  render_text(window->h1_font, game, text, x, y,
+              (SDL_Color){255, 255, 255, 255});
+}
 
 void render_game_menu(Window *window, Game *game, Button *button) {
   render_button(window, game, button);
