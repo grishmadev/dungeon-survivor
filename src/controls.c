@@ -6,6 +6,7 @@
 #include <SDL2/SDL_mutex.h>
 #include <SDL2/SDL_scancode.h>
 #include <math.h>
+#include <stdio.h>
 
 void handle_controls(Game *game, Player *player, Skeleton *skeleton,
                      Uint64 *previous_time) {
@@ -63,14 +64,19 @@ void update_player(Player *player, Game *game, const Uint8 *keyboard,
 
 void update_skeleton(Player *player, Skeleton *skeleton, float dt) {
   skeleton->attack_interval -= dt;
+  skeleton->animation_timer += dt;
   float dx = player->x - skeleton->x;
   float dy = player->y - skeleton->y;
 
   float dist_sqr = dx * dx + dy * dy;
   float detect_sqr = skeleton->detect_radius * skeleton->detect_radius;
 
-  if (dist_sqr < 0.1f || dist_sqr > detect_sqr)
+  if (dist_sqr < 0.1f || dist_sqr > detect_sqr) {
+    skeleton->moving = 0;
     return;
+  }
+  skeleton->moving = 1;
+  skeleton->direction = dx >= 0 ? -1 : 1;
 
   float inv_dist = 1.0f / sqrtf(dist_sqr);
 
