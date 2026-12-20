@@ -7,14 +7,26 @@
 #include <SDL2/SDL_scancode.h>
 #include <math.h>
 
-void handle_controls(Game *game, Player *player, Skeleton *skeleton,
-                     Uint64 *previous_time) {
+void handle_controls(Window *window, Game *game, Player *player,
+                     Skeleton *skeleton, Uint64 *previous_time) {
   while (SDL_PollEvent(&game->event)) {
+    if (game->event.type != SDL_KEYDOWN)
+      continue;
     if (game->event.type == SDL_QUIT || game->event.key.keysym.sym == SDLK_q)
       game->running = 0;
+    if (game->event.key.keysym.sym == SDLK_ESCAPE) {
+      if (window->state == GAME_PLAYING)
+        window->state = GAME_PAUSED;
+      else if (window->state == GAME_PAUSED)
+        window->state = GAME_PLAYING;
+    }
   }
+
+  // Do nothing when game paused
   const Uint8 *keyboard = SDL_GetKeyboardState(NULL);
   float dt = get_time_per_frame(previous_time);
+  if (window->state != GAME_PLAYING)
+    return;
   update_player(player, game, keyboard, dt);
   update_skeleton(player, skeleton, dt);
 }

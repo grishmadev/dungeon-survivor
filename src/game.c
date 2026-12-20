@@ -131,10 +131,10 @@ void handle_render(Window *window, Game *game, Player *player,
     render_game_menu(window, game, &game->components.play_button);
   } else if (window->state == GAME_PLAYING) {
     // logic handle_render
-    float skeleton_w_half = (float)skeleton->w / 2;
-    float skeleton_h_half = (float)skeleton->h / 2;
-    float player_w_half = (float)player->w / 2;
-    float player_h_half = (float)player->h / 2;
+    float skeleton_w_half = skeleton->w / 2.0f;
+    float skeleton_h_half = skeleton->h / 2.0f;
+    float player_w_half = player->w / 2.0f;
+    float player_h_half = player->h / 2.0f;
     // checks if the mob is within the player's range.
     // If so reduce damage
     if (skeleton->x + skeleton_w_half > player->x - player_w_half &&
@@ -144,6 +144,8 @@ void handle_render(Window *window, Game *game, Player *player,
         skeleton->attack_interval <= 0.0f) {
       player->health -= skeleton->damage;
       skeleton->attack_interval = 1.0f;
+      if (player->health <= 0.0f)
+        window->state = GAME_OVER;
     }
     // logic ends
     render_player(game, player);
@@ -293,7 +295,8 @@ void init_skeleton(Game *game, Skeleton *skeleton) {
   skeleton->health = 40;
   skeleton->speed = 50.0f;
   skeleton->detect_radius = 400;
-  skeleton->animation_timer = 0.0;
+  skeleton->animation_timer = .0f;
+  skeleton->attack_interval = 1.0f;
   skeleton->cur_frame = 0;
   // TODO : make sure skeleton isn't generated right beside the player
   // i.e, Create a restrictive boundary around the player where slime cannot be

@@ -25,7 +25,7 @@ int main() {
   init_skeleton(&game, &skeleton);
   Uint64 previous_time = SDL_GetPerformanceCounter();
   while (game.running) {
-    handle_controls(&game, &player, &skeleton, &previous_time);
+    handle_controls(&window, &game, &player, &skeleton, &previous_time);
     handle_render(&window, &game, &player, &skeleton);
   }
   return EXIT_SUCCESS;
