@@ -113,6 +113,9 @@ typedef struct {
   /// Player's health
   int health;
   /// Attack interval
+  /// -1 = Not attacked, can attack freely.
+  /// 0 = Attacked, Cannot attack for `PLAYER_ATTACK_INTERVAL`.
+  /// <= PLAYER_ATTACK_INTERVAL, attack cooldown finished, back to -1.
   float attack_interval;
   /// Deals with damage
   int damage;

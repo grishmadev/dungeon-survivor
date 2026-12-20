@@ -154,8 +154,7 @@ void handle_render(Window *window, Game *game, Player *player,
         window->state = GAME_OVER;
     }
 
-    if (player->attack_interval > 0.0f &&
-        player->attack_interval < PLAYER_ATTACK_INTERVAL &&
+    if (player->attack_interval == 0.0f &&
         player->x + player->attack_radius >= skeleton->x - skeleton_w_half &&
         player->x - player->attack_radius <= skeleton->x + skeleton_w_half &&
         player->y + player->attack_radius >= skeleton->y - skeleton_h_half &&
@@ -256,7 +255,7 @@ void init_player(Game *game, Player *player) {
   player->health = 100;
   player->speed = 110.0f;
   player->damage = 10;
-  player->attack_interval = 0.0f;
+  player->attack_interval = -1.0f;
   player->direction.y = -1;
   player->direction.x = 0;
   player->cur_frame = 0;
@@ -273,7 +272,8 @@ void render_player(Game *game, Player *player) {
   // SDL_SetRenderDrawColor(game->renderer, 100, 255, 80, 100);
   // SDL_RenderFillRect(game->renderer, &rect);
 
-  int attacking = player->attack_interval != 0.0f;
+  int attacking = player->attack_interval != -1.0f;
+  printf("attack interval: %.2f\n", player->attack_interval);
   if (player->animation_timer >= 0.12f) {
     player->animation_timer = 0.0f;
     // if attacking, put hit frames
@@ -284,9 +284,9 @@ void render_player(Game *game, Player *player) {
                                   : PLAYER_IDLE_FRAMES;
     player->cur_frame = (player->cur_frame + 1) % frames;
 
-    // if player is attacking & attack animation is at its last frame
+    // if player is attacking
     if (player->attack_interval >= PLAYER_ATTACK_INTERVAL)
-      player->attack_interval = 0;
+      player->attack_interval = -1.0f;
   }
   SDL_Rect src = {PLAYER_FRAME_SIZE * player->cur_frame, 0, PLAYER_FRAME_SIZE,
                   PLAYER_FRAME_SIZE};
@@ -376,5 +376,4 @@ void render_skeleton(Game *game, Skeleton *skeleton) {
                    skeleton->moving ? game->textures.skeleton.run
                                     : game->textures.skeleton.idle,
                    &src, &dst);
-  printf("skeleton health: %d\n", skeleton->health);
 }

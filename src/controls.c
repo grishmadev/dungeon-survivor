@@ -34,9 +34,15 @@ void handle_controls(Window *window, Game *game, Player *player,
 void update_player(Player *player, Game *game, const Uint8 *keyboard,
                    float dt) {
   player->animation_timer += dt;
-  float dx = 0.0f, dy = 0.0f;
-  if (keyboard[SDL_SCANCODE_RETURN] || keyboard[SDL_SCANCODE_RETURN2])
+  if (player->attack_interval >= 0.0f)
     player->attack_interval += dt;
+  float dx = 0.0f, dy = 0.0f;
+
+  if ((keyboard[SDL_SCANCODE_RETURN] || keyboard[SDL_SCANCODE_RETURN2]) &&
+      player->attack_interval == -1.0f)
+    // if pressed enter, attack, i.e, attack interval to 0
+    player->attack_interval = 0.0f;
+
   if (keyboard[SDL_SCANCODE_W]) {
     player->direction.y = 1;
     dy -= 1.0f;
@@ -73,10 +79,6 @@ void update_player(Player *player, Game *game, const Uint8 *keyboard,
     player->y = player->h / 2.0f;
   else if (player->y + (player->h / 2.0f) > game->window_height)
     player->y = game->window_height - (player->h / 2.0f);
-
-  if (player->attack_interval > 0.0f) {
-    player->attack_interval += dt;
-  }
 }
 
 void update_skeleton(Player *player, Skeleton *skeleton, float dt) {
