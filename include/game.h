@@ -188,7 +188,6 @@ void render_text(TTF_Font *font, Game *game, const char *text, int x, int y,
 // Player functions
 void init_player(Game *game, Player *player);
 void render_player(Game *game, Player *player);
-void animate_player(Player *player);
 
 // Skeleton functions
 void init_skeleton(Game *game, Skeleton *skeleton);

@@ -147,7 +147,6 @@ void handle_render(Window *window, Game *game, Player *player,
     }
     // logic ends
     render_player(game, player);
-    animate_player(player);
     render_skeleton(game, skeleton);
   } else if (window->state == GAME_PAUSED) {
   } else {
@@ -223,13 +222,6 @@ void init_player(Game *game, Player *player) {
   player->cur_frame = 0;
 }
 
-void animate_player(Player *player) {
-  if (player->animation_timer >= 0.12f) {
-    player->animation_timer = 0.0f;
-    player->cur_frame = (player->cur_frame + 1) % TOTAL_PLAYER_FRAMES;
-  }
-}
-
 void render_player(Game *game, Player *player) {
 
   // NOTE: Used for debugging
@@ -239,6 +231,10 @@ void render_player(Game *game, Player *player) {
   // SDL_SetRenderDrawColor(game->renderer, 100, 255, 80, 100);
   // SDL_RenderFillRect(game->renderer, &rect);
 
+  if (player->animation_timer >= 0.12f) {
+    player->animation_timer = 0.0f;
+    player->cur_frame = (player->cur_frame + 1) % TOTAL_PLAYER_FRAMES;
+  }
   SDL_Rect src = {PLAYER_FRAME_SIZE * player->cur_frame, 0, PLAYER_FRAME_SIZE,
                   PLAYER_FRAME_SIZE};
   SDL_Rect dst = {player->x - ((float)PLAYER_FRAME_SIZE / 2),
