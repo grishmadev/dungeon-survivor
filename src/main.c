@@ -15,18 +15,15 @@
 int main() {
   Window window;
   Game game;
-  Player player;
-  Skeleton skeleton;
   if (sdl_initialize(&game, &window)) {
     game_cleanup(&game);
     return EXIT_FAILURE;
   };
-  init_player(&game, &player);
-  init_skeleton(&game, &skeleton);
+  init_player(&game);
   Uint64 previous_time = SDL_GetPerformanceCounter();
   while (game.running) {
-    handle_controls(&window, &game, &player, &skeleton, &previous_time);
-    handle_render(&window, &game, &player, &skeleton);
+    handle_controls(&window, &game, &previous_time);
+    handle_render(&window, &game);
   }
   return EXIT_SUCCESS;
   game_cleanup(&game);

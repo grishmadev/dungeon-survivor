@@ -15,6 +15,7 @@
 #define PLAYER_RUN_FRAMES 6
 #define PLAYER_FRAME_SIZE 64
 #define PLAYER_ATTACK_INTERVAL 0.5f
+#define SKELETON_FULL_HEALTH 40
 
 typedef struct {
   /// Hiehgt of the element
@@ -134,8 +135,15 @@ typedef struct {
   float attack_radius;
 } Player;
 
+/// Enemy Types
+typedef enum { SKELETON, ORC } EnemyType;
+
 /// Skeleton Sprite
 typedef struct {
+  /// Enemy's unique id for identification
+  int id;
+  /// Type of enemy
+  EnemyType type;
   /// Skeleton's horizontal position
   float x,
       /// Skeleton's vertical position
@@ -164,12 +172,12 @@ typedef struct {
   float animation_timer;
   /// Boolean for if the skeleton is dead
   int is_dead;
-} Skeleton;
+} Enemy;
 
 typedef struct {
-  Skeleton *skeletons;
-  size_t skeleton_size;
-  size_t skeleton_capacity;
+  Enemy *enemy;
+  size_t count;
+  size_t capacity;
 } Enemies;
 
 /// Game Struct for global properties
@@ -177,6 +185,8 @@ typedef struct {
   SDL_Window *window;
   SDL_Renderer *renderer;
   SDL_Event event;
+  /// Player
+  Player player;
   /// States if game is running or not.
   /// 1 = Running
   /// 0 = Stopped
@@ -197,8 +207,7 @@ int sdl_initialize(Game *game, Window *window);
 void game_cleanup(Game *game);
 void setup_screen(Game *game);
 void render_floor(Game *game);
-void handle_render(Window *window, Game *game, Player *player,
-                   Skeleton *skeleton);
+void handle_render(Window *window, Game *game);
 void render_game_menu(Window *window, Game *game, Button *button);
 void render_game_over(Window *window, Game *game);
 void render_game_paused(Window *window, Game *game);
@@ -206,12 +215,13 @@ void render_text(TTF_Font *font, Game *game, const char *text, int x, int y,
                  SDL_Color color);
 
 // Player functions
-void init_player(Game *game, Player *player);
-void render_player(Game *game, Player *player);
+void init_player(Game *game);
+void render_player(Game *game);
 
-// Skeleton functions
-void init_skeleton(Game *game, Skeleton *skeleton);
-void render_skeleton(Game *game, Skeleton *skeleton);
+// Mob functions
+void init_skeleton(Game *game, Enemy *skeleton);
+void render_enemy(Game *game, Enemy *skeleton);
+void render_mob_health_bar(Game *game, Enemy *enemy);
 
 void init_button(Game *game, Button *button, char *text);
 void render_button(Window *window, Game *game, Button *button);
