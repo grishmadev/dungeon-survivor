@@ -11,6 +11,7 @@
 #include <SDL2/SDL_timer.h>
 #include <SDL2/SDL_ttf.h>
 #include <SDL2/SDL_video.h>
+#include <math.h>
 #include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -116,10 +117,7 @@ int sdl_initialize(Game *game, Window *window) {
     return 1;
   };
 
-  // TODO: make it mature
-  Enemy skeleton;
-  init_skeleton(game, &skeleton);
-  add_enemy(&game->enemies, skeleton);
+  generate_mobs(game);
 
   // Initialing button `Play`
   init_button(game, &game->components.play_button, "Play");
@@ -143,41 +141,17 @@ void handle_render(Window *window, Game *game) {
   SDL_RenderClear(game->renderer);
   setup_screen(game);
   render_floor(game);
-  Player *player = &game->player;
 
   if (window->state == GAME_MENU) {
     render_game_menu(window, game, &game->components.play_button);
   } else if (window->state == GAME_PLAYING) {
     render_player(game);
 
-    for (size_t i = 0; i < game->enemies.count; i++) {
+    for (size_t i = 0; i < game->enemies.count;) {
       Enemy *enemy = &game->enemies.enemy[i];
-      // logic handle_render
-      float enemy_w_half = enemy->w / 2.0f;
-      float enemy_h_half = enemy->h / 2.0f;
-      float player_w_half = player->w / 2.0f;
-      float player_h_half = player->h / 2.0f;
-      // checks if the mob is within the player's range.
-      // If so reduce damage
-      if (enemy->x + enemy_w_half > player->x - player_w_half &&
-          enemy->x - enemy_w_half < player->x + player_w_half &&
-          enemy->y + enemy_h_half > player->y - player_h_half &&
-          enemy->y - enemy_h_half < player->y + player_h_half &&
-          enemy->attack_interval <= 0.0f) {
-        player->health -= enemy->damage;
-        enemy->attack_interval = 1.0f;
-        if (player->health <= 0.0f)
-          window->state = GAME_OVER;
-      }
-
-      if (player->attack_interval == 0.0f &&
-          player->x + player->attack_radius >= enemy->x - enemy_w_half &&
-          player->x - player->attack_radius <= enemy->x + enemy_w_half &&
-          player->y + player->attack_radius >= enemy->y - enemy_h_half &&
-          player->y - player->attack_radius <= enemy->y + enemy_h_half) {
-        enemy->health -= player->damage;
-      }
+      run_mob_logic(window, game, enemy);
       render_enemy(game, enemy);
+      i++;
     }
     // logic ends
   } else if (window->state == GAME_PAUSED) {
@@ -415,4 +389,76 @@ void render_mob_health_bar(Game *game, Enemy *enemy) {
   SDL_Rect health_rect = {bar_x, bar_y, health_w, bar_height};
   SDL_SetRenderDrawColor(game->renderer, 255, 0, 0, 255);
   SDL_RenderFillRect(game->renderer, &health_rect);
+}
+
+void generate_mobs(Game *game) {
+  int total = get_random(10);
+  printf("Generating %d mobs..\n", total);
+  Enemy enemy;
+  for (int i = 0; i < total; i++) {
+    init_skeleton(game, &enemy);
+    printf("Generating %lu\n", enemy.id);
+    add_enemy(&game->enemies, enemy);
+  }
+}
+
+void run_mob_logic(Window *window, Game *game, Enemy *enemy) {
+  Player *player = &game->player;
+  // logic handle_render
+  float enemy_w_half = enemy->w / 2.0f;
+  float enemy_h_half = enemy->h / 2.0f;
+  float player_w_half = player->w / 2.0f;
+  float player_h_half = player->h / 2.0f;
+  // checks if the mob is within the player's range.
+  // If so reduce damage
+  if (enemy->x + enemy_w_half > player->x - player_w_half &&
+      enemy->x - enemy_w_half < player->x + player_w_half &&
+      enemy->y + enemy_h_half > player->y - player_h_half &&
+      enemy->y - enemy_h_half < player->y + player_h_half &&
+      enemy->attack_interval <= 0.0f) {
+    player->health -= enemy->damage;
+    enemy->attack_interval = 1.0f;
+    if (player->health <= 0.0f)
+      window->state = GAME_OVER;
+  }
+
+  if (player->attack_interval == 0.0f &&
+      player->x + player->attack_radius >= enemy->x - enemy_w_half &&
+      player->x - player->attack_radius <= enemy->x + enemy_w_half &&
+      player->y + player->attack_radius >= enemy->y - enemy_h_half &&
+      player->y - player->attack_radius <= enemy->y + enemy_h_half) {
+    enemy->health -= player->damage;
+  }
+  for (size_t i = 0; i < game->enemies.count; i++) {
+    Enemy *neighbor = &game->enemies.enemy[i];
+    if (enemy->id == neighbor->id || enemy->id <= neighbor->id)
+      continue;
+    int neighbor_w_half = neighbor->w / 2.0f,
+        neighbor_h_half = neighbor->h / 2.0f;
+
+    float dx = enemy->x - neighbor->x, dy = enemy->y - neighbor->y;
+    float overlap_x = enemy_w_half + neighbor_w_half - fabsf(dx),
+          overlap_y = enemy_h_half + neighbor_h_half - fabsf(dy);
+    if (overlap_x <= 0 || overlap_y <= 0)
+      continue;
+    if (overlap_x < overlap_y) {
+      float push = overlap_x / 2;
+      if (dx > 0) {
+        enemy->x += push;
+        neighbor->x -= push;
+      } else {
+        enemy->x -= push;
+        neighbor->x += push;
+      }
+    } else {
+      float push = overlap_y / 2;
+      if (dy > 0) {
+        enemy->y += push;
+        neighbor->y -= push;
+      } else {
+        enemy->y -= push;
+        neighbor->y += push;
+      }
+    }
+  }
 }

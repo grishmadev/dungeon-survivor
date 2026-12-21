@@ -5,6 +5,7 @@
 #include <SDL2/SDL_render.h>
 #include <SDL2/SDL_ttf.h>
 #include <SDL2/SDL_video.h>
+#include <stdint.h>
 #define WINDOW_TITLE "Dungeon Survivor"
 #define WINDOW_WIDTH 800
 #define WINDOW_HEIGHT 600
@@ -141,7 +142,7 @@ typedef enum { SKELETON, ORC } EnemyType;
 /// Skeleton Sprite
 typedef struct {
   /// Enemy's unique id for identification
-  int id;
+  uint64_t id;
   /// Type of enemy
   EnemyType type;
   /// Skeleton's horizontal position
@@ -175,6 +176,7 @@ typedef struct {
 } Enemy;
 
 typedef struct {
+  uint64_t next_id;
   Enemy *enemy;
   size_t count;
   size_t capacity;
@@ -222,6 +224,8 @@ void render_player(Game *game);
 void init_skeleton(Game *game, Enemy *skeleton);
 void render_enemy(Game *game, Enemy *skeleton);
 void render_mob_health_bar(Game *game, Enemy *enemy);
+void generate_mobs(Game *game);
+void run_mob_logic(Window *window, Game *game, Enemy *enemy);
 
 void init_button(Game *game, Button *button, char *text);
 void render_button(Window *window, Game *game, Button *button);
