@@ -7,8 +7,8 @@
 #include <SDL2/SDL_scancode.h>
 #include <math.h>
 
-void handle_controls(Window *window, Game *game, Player *player,
-                     Skeleton *skeleton, Uint64 *previous_time) {
+void handle_controls(Window *window, Game *game, Uint64 *previous_time) {
+  Player *player = &game->player;
   while (SDL_PollEvent(&game->event)) {
     if (game->event.type != SDL_KEYDOWN)
       continue;
@@ -28,7 +28,10 @@ void handle_controls(Window *window, Game *game, Player *player,
   if (window->state != GAME_PLAYING)
     return;
   update_player(player, game, keyboard, dt);
-  update_skeleton(player, skeleton, dt);
+  for (size_t i = 0; i < game->enemies.count; i++) {
+    Enemy *enemy = &game->enemies.enemy[i];
+    update_enemy(player, enemy, dt);
+  }
 }
 
 void update_player(Player *player, Game *game, const Uint8 *keyboard,
@@ -81,27 +84,27 @@ void update_player(Player *player, Game *game, const Uint8 *keyboard,
     player->y = game->window_height - (player->h / 2.0f);
 }
 
-void update_skeleton(Player *player, Skeleton *skeleton, float dt) {
-  skeleton->attack_interval -= dt;
-  skeleton->animation_timer += dt;
-  float dx = player->x - skeleton->x;
-  float dy = player->y - skeleton->y;
+void update_enemy(Player *player, Enemy *enemy, float dt) {
+  enemy->attack_interval -= dt;
+  enemy->animation_timer += dt;
+  float dx = player->x - enemy->x;
+  float dy = player->y - enemy->y;
 
   float dist_sqr = dx * dx + dy * dy;
-  float detect_sqr = skeleton->detect_radius * skeleton->detect_radius;
+  float detect_sqr = enemy->detect_radius * enemy->detect_radius;
 
   if (dist_sqr < 0.1f || dist_sqr > detect_sqr) {
-    skeleton->moving = 0;
+    enemy->moving = 0;
     return;
   }
-  skeleton->moving = 1;
-  skeleton->direction = dx >= 0 ? -1 : 1;
+  enemy->moving = 1;
+  enemy->direction = dx >= 0 ? -1 : 1;
 
   float inv_dist = 1.0f / sqrtf(dist_sqr);
 
   float dir_x = dx * inv_dist;
   float dir_y = dy * inv_dist;
 
-  skeleton->x += skeleton->speed * dir_x * dt;
-  skeleton->y += skeleton->speed * dir_y * dt;
+  enemy->x += enemy->speed * dir_x * dt;
+  enemy->y += enemy->speed * dir_y * dt;
 }

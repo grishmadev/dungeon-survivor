@@ -11,6 +11,7 @@
 #include <SDL2/SDL_timer.h>
 #include <SDL2/SDL_ttf.h>
 #include <SDL2/SDL_video.h>
+#include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <threads.h>
@@ -109,6 +110,17 @@ int sdl_initialize(Game *game, Window *window) {
 
   SDL_QueryTexture(skeleton_textures.death, NULL, NULL, &tw, &th);
   game->textures.skeleton.death_dims = (Dims){tw, th};
+
+  if (init_enemies(&game->enemies)) {
+    perror("Enemies Init");
+    return 1;
+  };
+
+  // TODO: make it mature
+  Enemy skeleton;
+  init_skeleton(game, &skeleton);
+  add_enemy(&game->enemies, skeleton);
+
   // Initialing button `Play`
   init_button(game, &game->components.play_button, "Play");
   game->running = 1;
@@ -127,43 +139,47 @@ void setup_screen(Game *game) {
                             &game->window_height);
 }
 
-void handle_render(Window *window, Game *game, Player *player,
-                   Skeleton *skeleton) {
+void handle_render(Window *window, Game *game) {
   SDL_RenderClear(game->renderer);
   setup_screen(game);
   render_floor(game);
+  Player *player = &game->player;
 
   if (window->state == GAME_MENU) {
     render_game_menu(window, game, &game->components.play_button);
   } else if (window->state == GAME_PLAYING) {
-    // logic handle_render
-    float skeleton_w_half = skeleton->w / 2.0f;
-    float skeleton_h_half = skeleton->h / 2.0f;
-    float player_w_half = player->w / 2.0f;
-    float player_h_half = player->h / 2.0f;
-    // checks if the mob is within the player's range.
-    // If so reduce damage
-    if (skeleton->x + skeleton_w_half > player->x - player_w_half &&
-        skeleton->x - skeleton_w_half < player->x + player_w_half &&
-        skeleton->y + skeleton_h_half > player->y - player_h_half &&
-        skeleton->y - skeleton_h_half < player->y + player_h_half &&
-        skeleton->attack_interval <= 0.0f) {
-      player->health -= skeleton->damage;
-      skeleton->attack_interval = 1.0f;
-      if (player->health <= 0.0f)
-        window->state = GAME_OVER;
-    }
+    render_player(game);
 
-    if (player->attack_interval == 0.0f &&
-        player->x + player->attack_radius >= skeleton->x - skeleton_w_half &&
-        player->x - player->attack_radius <= skeleton->x + skeleton_w_half &&
-        player->y + player->attack_radius >= skeleton->y - skeleton_h_half &&
-        player->y - player->attack_radius <= skeleton->y + skeleton_h_half) {
-      skeleton->health -= player->damage;
+    for (size_t i = 0; i < game->enemies.count; i++) {
+      Enemy *enemy = &game->enemies.enemy[i];
+      // logic handle_render
+      float enemy_w_half = enemy->w / 2.0f;
+      float enemy_h_half = enemy->h / 2.0f;
+      float player_w_half = player->w / 2.0f;
+      float player_h_half = player->h / 2.0f;
+      // checks if the mob is within the player's range.
+      // If so reduce damage
+      if (enemy->x + enemy_w_half > player->x - player_w_half &&
+          enemy->x - enemy_w_half < player->x + player_w_half &&
+          enemy->y + enemy_h_half > player->y - player_h_half &&
+          enemy->y - enemy_h_half < player->y + player_h_half &&
+          enemy->attack_interval <= 0.0f) {
+        player->health -= enemy->damage;
+        enemy->attack_interval = 1.0f;
+        if (player->health <= 0.0f)
+          window->state = GAME_OVER;
+      }
+
+      if (player->attack_interval == 0.0f &&
+          player->x + player->attack_radius >= enemy->x - enemy_w_half &&
+          player->x - player->attack_radius <= enemy->x + enemy_w_half &&
+          player->y + player->attack_radius >= enemy->y - enemy_h_half &&
+          player->y - player->attack_radius <= enemy->y + enemy_h_half) {
+        enemy->health -= player->damage;
+      }
+      render_enemy(game, enemy);
     }
     // logic ends
-    render_player(game, player);
-    render_skeleton(game, skeleton);
   } else if (window->state == GAME_PAUSED) {
     render_game_paused(window, game);
   } else {
@@ -237,7 +253,8 @@ void render_text(TTF_Font *font, Game *game, const char *text, int x, int y,
   SDL_FreeSurface(surface);
 }
 
-void render_health_bar(Game *game, Player *player) {
+void render_player_health_bar(Game *game) {
+  Player *player = &game->player;
   SDL_Rect health_rect_outline = {10, 10, 200, 30};
   SDL_SetRenderDrawColor(game->renderer, 150, 150, 150, 255);
   SDL_RenderDrawRect(game->renderer, &health_rect_outline);
@@ -247,23 +264,26 @@ void render_health_bar(Game *game, Player *player) {
   SDL_RenderFillRect(game->renderer, &health_rect);
 }
 
-void init_player(Game *game, Player *player) {
-  player->w = 20;
-  player->h = 30;
-  player->x = (float)game->window_width / 2;
-  player->y = (float)game->window_height / 2;
-  player->health = 100;
-  player->speed = 110.0f;
-  player->damage = 10;
-  player->attack_interval = -1.0f;
-  player->direction.y = -1;
-  player->direction.x = 0;
-  player->cur_frame = 0;
-  player->attack_radius = 20;
-  player->moving = 0;
+void init_player(Game *game) {
+  Player player;
+  player.w = 20;
+  player.h = 30;
+  player.x = (float)game->window_width / 2;
+  player.y = (float)game->window_height / 2;
+  player.health = 100;
+  player.speed = 110.0f;
+  player.damage = 10;
+  player.attack_interval = -1.0f;
+  player.direction.y = -1;
+  player.direction.x = 0;
+  player.cur_frame = 0;
+  player.attack_radius = 20;
+  player.moving = 0;
+  game->player = player;
 }
 
-void render_player(Game *game, Player *player) {
+void render_player(Game *game) {
+  Player *player = &game->player;
 
   // NOTE: Used for debugging
   //
@@ -273,7 +293,6 @@ void render_player(Game *game, Player *player) {
   // SDL_RenderFillRect(game->renderer, &rect);
 
   int attacking = player->attack_interval != -1.0f;
-  printf("attack interval: %.2f\n", player->attack_interval);
   if (player->animation_timer >= 0.12f) {
     player->animation_timer = 0.0f;
     // if attacking, put hit frames
@@ -317,12 +336,13 @@ void render_player(Game *game, Player *player) {
                    : player->moving ? game->textures.player.run_up
                                     : game->textures.player.idle_up,
                    &src, &dst);
-  render_health_bar(game, player);
+  render_player_health_bar(game);
 }
 
-void init_skeleton(Game *game, Skeleton *skeleton) {
+void init_skeleton(Game *game, Enemy *skeleton) {
   skeleton->h = 28;
   skeleton->w = 16;
+  skeleton->type = SKELETON;
   skeleton->damage = 10;
   skeleton->health = 40;
   skeleton->speed = 50.0f;
@@ -334,11 +354,11 @@ void init_skeleton(Game *game, Skeleton *skeleton) {
   // TODO : make sure skeleton isn't generated right beside the player
   // i.e, Create a restrictive boundary around the player where slime cannot be
   // spawned
-  skeleton->x = (int)get_random(game->window_width - skeleton->w);
-  skeleton->y = (int)get_random(game->window_height - skeleton->h);
+  skeleton->x = get_random(game->window_width - skeleton->w);
+  skeleton->y = get_random(game->window_height - skeleton->h);
 }
 
-void render_skeleton(Game *game, Skeleton *skeleton) {
+void render_enemy(Game *game, Enemy *enemy) {
   // NOTE: For debugging
   //
   // SDL_Rect rect = {skeleton->x - ((float)skeleton->w / 2),
@@ -347,33 +367,52 @@ void render_skeleton(Game *game, Skeleton *skeleton) {
   // SDL_SetRenderDrawColor(game->renderer, 255, 100, 0, 255);
   // SDL_RenderFillRect(game->renderer, &rect);
 
-  if (skeleton->animation_timer >= 0.12f) {
-    skeleton->animation_timer = 0.0f;
-    int frames = skeleton->moving ? game->textures.skeleton.run_dims.w /
-                                        game->textures.skeleton.run_dims.h
-                                  : game->textures.skeleton.idle_dims.w /
-                                        game->textures.skeleton.idle_dims.h;
-    if (skeleton->moving)
-      skeleton->cur_frame = (skeleton->cur_frame + 1) % frames;
+  if (enemy->health <= 0.0f)
+    remove_enemy(&game->enemies, enemy->id);
+
+  if (enemy->animation_timer >= 0.12f) {
+    enemy->animation_timer = 0.0f;
+    int frames = enemy->moving ? game->textures.skeleton.run_dims.w /
+                                     game->textures.skeleton.run_dims.h
+                               : game->textures.skeleton.idle_dims.w /
+                                     game->textures.skeleton.idle_dims.h;
+    if (enemy->moving)
+      enemy->cur_frame = (enemy->cur_frame + 1) % frames;
     else
-      skeleton->cur_frame = (skeleton->cur_frame + 1) % frames;
+      enemy->cur_frame = (enemy->cur_frame + 1) % frames;
   }
 
-  int frame_size = skeleton->moving ? game->textures.skeleton.run_dims.h
-                                    : game->textures.skeleton.idle_dims.h;
-  int dst_y = skeleton->moving ? frame_size * 0.75 : frame_size / 2.0f;
-  SDL_Rect src = (SDL_Rect){frame_size * skeleton->cur_frame, 0, frame_size,
+  int frame_size = enemy->moving ? game->textures.skeleton.run_dims.h
+                                 : game->textures.skeleton.idle_dims.h;
+  int dst_y = enemy->moving ? frame_size * 0.75 : frame_size / 2.0f;
+  SDL_Rect src = (SDL_Rect){frame_size * enemy->cur_frame, 0, frame_size,
                             frame_size},
-           dst = (SDL_Rect){(int)(skeleton->x - (float)frame_size / 2),
-                            (int)(skeleton->y - dst_y), frame_size, frame_size};
-  if (skeleton->direction == 1)
+           dst = (SDL_Rect){(int)(enemy->x - (float)frame_size / 2),
+                            (int)(enemy->y - dst_y), frame_size, frame_size};
+  if (enemy->direction == 1)
     SDL_RenderCopyEx(game->renderer,
-                     skeleton->moving ? game->textures.skeleton.run
-                                      : game->textures.skeleton.idle,
+                     enemy->moving ? game->textures.skeleton.run
+                                   : game->textures.skeleton.idle,
                      &src, &dst, 0.0, NULL, SDL_FLIP_HORIZONTAL);
   else
     SDL_RenderCopy(game->renderer,
-                   skeleton->moving ? game->textures.skeleton.run
-                                    : game->textures.skeleton.idle,
+                   enemy->moving ? game->textures.skeleton.run
+                                 : game->textures.skeleton.idle,
                    &src, &dst);
+  render_mob_health_bar(game, enemy);
+}
+
+void render_mob_health_bar(Game *game, Enemy *enemy) {
+  int bar_width = 38, bar_height = 6;
+  int bar_padding = 5;
+  int bar_x = enemy->x - (bar_width / 2.0f),
+      bar_y = enemy->y - (enemy->h / 2.0f) - (bar_height + bar_padding);
+  SDL_Rect border = {bar_x, bar_y, bar_width, bar_height};
+  SDL_SetRenderDrawColor(game->renderer, 150, 150, 150, 255);
+  SDL_RenderDrawRect(game->renderer, &border);
+  // Change SKELETON_FULL_HEALTH to health per enemy type
+  float health_w = bar_width * ((float)enemy->health / SKELETON_FULL_HEALTH);
+  SDL_Rect health_rect = {bar_x, bar_y, health_w, bar_height};
+  SDL_SetRenderDrawColor(game->renderer, 255, 0, 0, 255);
+  SDL_RenderFillRect(game->renderer, &health_rect);
 }
