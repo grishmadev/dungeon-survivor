@@ -1,6 +1,10 @@
 #include "utils.h"
+#include "game.h"
 #include <SDL2/SDL_stdinc.h>
 #include <SDL2/SDL_timer.h>
+#include <limits.h>
+#include <stddef.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <time.h>
 float get_time_per_frame(Uint64 *previous_time) {
@@ -14,4 +18,49 @@ float get_time_per_frame(Uint64 *previous_time) {
 int get_random(int limit) {
   srand(time(NULL));
   return rand() % limit + 1;
+}
+
+static int reserve_enemies(Enemies *enemies) {
+  if (enemies->count < enemies->capacity)
+    return 0;
+  size_t new_capacity = enemies->capacity ? enemies->capacity * 2 : 16;
+  Enemy *temp = realloc(enemies->enemy, new_capacity * sizeof(Enemy));
+  if (!temp)
+    return 1;
+  enemies->enemy = temp;
+  enemies->capacity = new_capacity;
+  return 0;
+}
+
+int init_enemies(Enemies *enemies) {
+  enemies->count = 0;
+  enemies->capacity = 16;
+  enemies->enemy = malloc(enemies->capacity * sizeof(Enemy));
+  if (!enemies->enemy) {
+    perror("Enemy Malloc\n");
+    return 1;
+  }
+  return 0;
+}
+
+int add_enemy(Enemies *enemies, Enemy enemy) {
+  if (reserve_enemies(enemies)) {
+    perror("Skeleton Realloc\n");
+    return 1;
+  }
+  enemy.id = get_random(INT_MAX - 1);
+  enemies->enemy[enemies->count++] = enemy;
+  return enemy.id;
+}
+
+int remove_enemy(Enemies *enemies, int id) {
+  for (size_t i = 0; i < enemies->count; i++) {
+    Enemy enemy = enemies->enemy[i];
+    if (enemy.id != id)
+      continue;
+    enemies->enemy[i] = enemies->enemy[--enemies->count];
+    return 0;
+  }
+  // Not found
+  return 1;
 }
