@@ -1,5 +1,8 @@
 # Dungeon Survivor
 
+<img alt="screenshot" src="https://github.com/user-attachments/assets/81277366-8bde-4650-9855-50107c6e010b" />
+
+
 This is a simple RPG Game in C where you never win.
 
 All you can do is advance levels
