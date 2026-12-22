@@ -69,7 +69,7 @@ void destroy_enemies(Enemies *enemies) {
   *enemies = (Enemies){0};
 }
 
-int get_high_score(void) {
+Uint64 get_high_score(void) {
   const char *home = getenv("HOME");
   if (!home)
     return 0;
@@ -91,10 +91,7 @@ int get_high_score(void) {
   return score;
 }
 
-int set_high_score(int score) {
-  if (score <= get_high_score())
-    return 0;
-
+int set_high_score(Uint64 score) {
   const char *home = getenv("HOME");
   if (!home)
     return -1;
@@ -103,7 +100,7 @@ int set_high_score(int score) {
   FILE *f = fopen(path, "w");
   if (!f)
     return -1;
-  fprintf(f, "%d\n", score);
+  fprintf(f, "%lu\n", score);
   return 0;
 }
 
