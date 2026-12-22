@@ -16,8 +16,6 @@ void init_button(Game *game, Button *button, char *text) {
 }
 
 void render_button(Window *window, Game *game, Button *button) {
-  button->x = (game->window_width - button->w) / 2.0;
-  button->y = (game->window_height - button->h) / 2.0f;
   Dims text_dim;
   TTF_SizeUTF8(window->button_font, button->text, &text_dim.w, &text_dim.h);
 
@@ -35,8 +33,16 @@ void render_button(Window *window, Game *game, Button *button) {
                            button->border_color.a);
     SDL_RenderFillRect(game->renderer, &border);
     // simulating click
-    if (game->event.motion.type == SDL_MOUSEBUTTONDOWN)
-      window->state = GAME_PLAYING;
+    if (game->event.type == SDL_MOUSEBUTTONDOWN)
+      switch (button->type) {
+      case PLAY:
+        window->state = GAME_PLAYING;
+        break;
+      case TRY_AGAIN:
+        game->running = 0;
+        window->state = GAME_RESTART;
+        break;
+      }
   }
 
   SDL_Rect background = {button->x, button->y, button->w, button->h};

@@ -15,16 +15,19 @@
 int main() {
   Window window;
   Game game;
-  if (sdl_initialize(&game, &window)) {
-    game_cleanup(&game);
-    return EXIT_FAILURE;
-  };
-  init_player(&game);
-  Uint64 previous_time = SDL_GetPerformanceCounter();
-  while (game.running) {
-    handle_controls(&window, &game, &previous_time);
-    handle_render(&window, &game);
+  window_init(&window, &game);
+  while (window.state == GAME_RESTART || window.state == GAME_START) {
+    Uint64 previous_time = SDL_GetPerformanceCounter();
+    if (sdl_init(&game, &window)) {
+      game_cleanup(&game);
+      return EXIT_FAILURE;
+    };
+    init_player(&game);
+    while (game.running) {
+      handle_controls(&window, &game, &previous_time);
+      handle_render(&window, &game);
+    }
   }
-  return EXIT_SUCCESS;
   game_cleanup(&game);
+  return EXIT_SUCCESS;
 }

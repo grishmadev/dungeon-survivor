@@ -33,13 +33,20 @@ typedef enum {
   /// Game Paused State
   GAME_PAUSED,
   /// Game Over State
-  GAME_OVER
+  GAME_OVER,
+  /// Game Start state
+  GAME_START,
+  /// Game restart
+  GAME_RESTART,
 } GameState;
+
+typedef enum { PLAY, TRY_AGAIN } ButtonType;
 
 typedef struct {
   int x, y;
   int w, h;
   char *text;
+  ButtonType type;
   SDL_Color foreground;
   SDL_Color background;
   SDL_Color border_color;
@@ -205,7 +212,8 @@ typedef struct {
   Enemies enemies;
 } Game;
 
-int sdl_initialize(Game *game, Window *window);
+int window_init(Window *window, Game *game);
+int sdl_init(Game *game, Window *window);
 void game_cleanup(Game *game);
 void setup_screen(Game *game);
 void render_floor(Game *game);

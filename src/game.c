@@ -24,7 +24,7 @@ void load_texture(SDL_Renderer *renderer, const char *path,
     fprintf(stderr, "Sprite loading error: %s\n", IMG_GetError());
 }
 
-int sdl_initialize(Game *game, Window *window) {
+int window_init(Window *window, Game *game) {
   if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS) < 0) {
     fprintf(stderr, "SDL initialization failed: %s\n", SDL_GetError());
     return EXIT_FAILURE;
@@ -40,9 +40,6 @@ int sdl_initialize(Game *game, Window *window) {
     return EXIT_FAILURE;
   }
 
-  // setting game state (menu at first)
-  window->state = GAME_MENU;
-  // initializing Header font
   window->h1_font = TTF_OpenFont("assets/fonts/zedmono-bold.ttf", 20);
   if (!window->h1_font) {
     printf("Font loading failed: %s\n", TTF_GetError());
@@ -70,8 +67,6 @@ int sdl_initialize(Game *game, Window *window) {
   }
   setup_screen(game);
 
-  // Initializing Textures
-  // PLayer
   PlayerTextures player_textures;
   load_texture(game->renderer, "assets/sprites/man/idle-down.png",
                &player_textures.idle_down);
@@ -92,7 +87,7 @@ int sdl_initialize(Game *game, Window *window) {
   load_texture(game->renderer, "assets/sprites/man/hit-up.png",
                &player_textures.hit_up);
   game->textures.player = player_textures;
-  // Skeleton
+
   SkeletonTextures skeleton_textures;
   int tw, th;
   load_texture(game->renderer, "assets/sprites/skeleton/idle.png",
@@ -112,6 +107,22 @@ int sdl_initialize(Game *game, Window *window) {
   SDL_QueryTexture(skeleton_textures.death, NULL, NULL, &tw, &th);
   game->textures.skeleton.death_dims = (Dims){tw, th};
 
+  Button *play_button = &game->components.play_button;
+  init_button(game, play_button, "Play");
+  play_button->x = (game->window_width - play_button->w) / 2.0f;
+  play_button->type = PLAY;
+
+  window->state = GAME_START;
+  return 0;
+}
+
+int sdl_init(Game *game, Window *window) {
+  // setting game state (menu at first)
+  if (window->state == GAME_START)
+    window->state = GAME_MENU;
+  else
+    window->state = GAME_PLAYING;
+
   if (init_enemies(&game->enemies)) {
     perror("Enemies Init");
     return 1;
@@ -119,8 +130,6 @@ int sdl_initialize(Game *game, Window *window) {
 
   generate_mobs(game);
 
-  // Initialing button `Play`
-  init_button(game, &game->components.play_button, "Play");
   game->running = 1;
   return EXIT_SUCCESS;
 }
@@ -165,12 +174,21 @@ void handle_render(Window *window, Game *game) {
 
 void render_game_over(Window *window, Game *game) {
   const char *text = "GAME OVER";
-  Dims dims;
-  TTF_SizeUTF8(window->h1_font, text, &dims.w, &dims.h);
-  int x = (game->window_width - dims.w) / 2.0f,
-      y = (game->window_height - dims.h) / 2.0f;
-  render_text(window->h1_font, game, text, x, y,
+  Dims text_dims;
+  TTF_SizeUTF8(window->h1_font, text, &text_dims.w, &text_dims.h);
+  int t_x = (game->window_width - text_dims.w) / 2.0f,
+      t_y = (game->window_height - text_dims.h) / 2.0f;
+
+  render_text(window->h1_font, game, text, t_x, t_y,
               (SDL_Color){255, 255, 255, 255});
+
+  Button button;
+  int button_padding = 50;
+  init_button(game, &button, "Try Again");
+  button.x = (game->window_width - button.w) / 2.0f;
+  button.y = t_y + button_padding;
+  button.type = TRY_AGAIN;
+  render_button(window, game, &button);
 }
 
 void render_game_paused(Window *window, Game *game) {
@@ -244,13 +262,14 @@ void init_player(Game *game) {
   player.h = 30;
   player.x = (float)game->window_width / 2;
   player.y = (float)game->window_height / 2;
-  player.health = 100;
   player.speed = 110.0f;
-  player.damage = 10;
+  player.health = 100;
   player.attack_interval = -1.0f;
+  player.damage = 10;
+  player.animation_timer = 1.0f;
+  player.cur_frame = 0;
   player.direction.y = -1;
   player.direction.x = 0;
-  player.cur_frame = 0;
   player.attack_radius = 20;
   player.moving = 0;
   game->player = player;
@@ -262,7 +281,8 @@ void render_player(Game *game) {
   // NOTE: Used for debugging
   //
   // SDL_Rect rect = {player->x - ((float)player->w / 2),
-  //                  player->y - ((float)player->h / 2), player->w, player->h};
+  //                  player->y - ((float)player->h / 2), player->w,
+  //                  player->h};
   // SDL_SetRenderDrawColor(game->renderer, 100, 255, 80, 100);
   // SDL_RenderFillRect(game->renderer, &rect);
 
@@ -326,8 +346,8 @@ void init_skeleton(Game *game, Enemy *skeleton) {
   skeleton->is_dead = 0;
   skeleton->cur_frame = 0;
   // TODO : make sure skeleton isn't generated right beside the player
-  // i.e, Create a restrictive boundary around the player where slime cannot be
-  // spawned
+  // i.e, Create a restrictive boundary around the player where slime cannot
+  // be spawned
   skeleton->x = get_random(game->window_width - skeleton->w);
   skeleton->y = get_random(game->window_height - skeleton->h);
 }
