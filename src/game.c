@@ -399,7 +399,7 @@ void render_enemy(Game *game, Enemy *enemy) {
   if (is_dead && !enemy->is_dead) {
     enemy->is_dead = 1;
     game->score += get_score_for(enemy->type);
-    printf("%d\n", get_score_for(enemy->type));
+    set_high_score(game->score);
     sprintf(game->vars.score, "Score: %lu", game->score);
   }
 
