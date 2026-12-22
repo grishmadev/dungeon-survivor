@@ -6,6 +6,7 @@
 #include <SDL2/SDL_mutex.h>
 #include <SDL2/SDL_scancode.h>
 #include <math.h>
+#include <stdio.h>
 
 void handle_controls(Window *window, Game *game, Uint64 *previous_time) {
   Player *player = &game->player;
@@ -30,12 +31,27 @@ void handle_controls(Window *window, Game *game, Uint64 *previous_time) {
   update_player(player, game, keyboard, dt);
   for (size_t i = 0; i < game->enemies.count; i++) {
     Enemy *enemy = &game->enemies.enemy[i];
-    update_enemy(player, enemy, dt);
+    update_enemy(game, player, enemy, dt);
   }
+}
+
+void calculate_window_collision(Game *game, float *x, float *y, int w, int h) {
+  float hw = w / 2.0f, hh = h / 2.0f;
+  if (*x - hw < 0)
+    *x = w / 2.0f;
+  else if (*x + hw > game->window_width)
+    *x = game->window_width - hw;
+
+  if (*y - hh < 0)
+    *y = hh;
+  else if (*y + hh > game->window_height)
+    *y = game->window_height - hh;
 }
 
 void update_player(Player *player, Game *game, const Uint8 *keyboard,
                    float dt) {
+  calculate_window_collision(game, &player->pos.x, &player->pos.y,
+                             player->dim.w, player->dim.h);
   player->animation_timer += dt;
   if (player->attack_interval >= 0.0f)
     player->attack_interval += dt;
@@ -72,23 +88,17 @@ void update_player(Player *player, Game *game, const Uint8 *keyboard,
     dy *= 0.7071f;
   }
 
-  player->x += dx * player->speed * dt;
-  player->y += dy * player->speed * dt;
-  if (player->x - (player->w / 2.0f) < 0)
-    player->x = player->w / 2.0f;
-  else if (player->x + (player->w / 2.0f) > game->window_width)
-    player->x = game->window_width - (player->w / 2.0f);
-  if (player->y - (player->h / 2.0f) < 0)
-    player->y = player->h / 2.0f;
-  else if (player->y + (player->h / 2.0f) > game->window_height)
-    player->y = game->window_height - (player->h / 2.0f);
+  player->pos.x += dx * player->speed * dt;
+  player->pos.y += dy * player->speed * dt;
 }
 
-void update_enemy(Player *player, Enemy *enemy, float dt) {
+void update_enemy(Game *game, Player *player, Enemy *enemy, float dt) {
+  calculate_window_collision(game, &enemy->pos.x, &enemy->pos.y, enemy->dim.w,
+                             enemy->dim.h);
   enemy->attack_interval -= dt;
   enemy->animation_timer += dt;
-  float dx = player->x - enemy->x;
-  float dy = player->y - enemy->y;
+  float dx = player->pos.x - enemy->pos.x;
+  float dy = player->pos.y - enemy->pos.y;
 
   float dist_sqr = dx * dx + dy * dy;
   float detect_sqr = enemy->detect_radius * enemy->detect_radius;
@@ -105,6 +115,6 @@ void update_enemy(Player *player, Enemy *enemy, float dt) {
   float dir_x = dx * inv_dist;
   float dir_y = dy * inv_dist;
 
-  enemy->x += enemy->speed * dir_x * dt;
-  enemy->y += enemy->speed * dir_y * dt;
+  enemy->pos.x += enemy->speed * dir_x * dt;
+  enemy->pos.y += enemy->speed * dir_y * dt;
 }

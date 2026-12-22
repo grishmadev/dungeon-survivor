@@ -20,6 +20,10 @@
 #define SKELETON_DEATH_FRAMES 8
 
 typedef struct {
+  float x, y;
+} Pos;
+
+typedef struct {
   /// Hiehgt of the element
   int w,
       /// Width of the element
@@ -44,8 +48,8 @@ typedef enum {
 typedef enum { PLAY, TRY_AGAIN } ButtonType;
 
 typedef struct {
-  int x, y;
-  int w, h;
+  Dims dim;
+  Pos pos;
   char *text;
   ButtonType type;
   SDL_Color foreground;
@@ -105,14 +109,10 @@ typedef struct {
 
 /// Player Sprite
 typedef struct {
-  /// Player's horizontal position
-  float x;
-  /// Player's vertical position
-  float y;
-  /// Player's horizontal hitbox
-  int w,
-      /// Player's vertical hitbox
-      h;
+  /// Player's position
+  Pos pos;
+  /// Player's hitbox
+  Dims dim;
   /// Speed of Player's movement
   float speed;
   /// Player's health
@@ -142,20 +142,16 @@ typedef struct {
 /// Enemy Types
 typedef enum { SKELETON, ORC } EnemyType;
 
-/// Skeleton Sprite
+/// Enemy Sprite
 typedef struct {
   /// Enemy's unique id for identification
   uint64_t id;
   /// Type of enemy
   EnemyType type;
-  /// Skeleton's horizontal position
-  float x,
-      /// Skeleton's vertical position
-      y;
-  /// Player's horizontal hitbox
-  int w,
-      /// Player's vertical hitbox
-      h;
+  /// Enemy's position
+  Pos pos;
+  /// Enemy's  hitbox
+  Dims dim;
   /// Speed of Sprite's movement
   float speed;
   /// Skeleton's health

@@ -109,7 +109,7 @@ int window_init(Window *window, Game *game) {
 
   Button *play_button = &game->components.play_button;
   init_button(game, play_button, "Play");
-  play_button->x = (game->window_width - play_button->w) / 2.0f;
+  play_button->pos.x = (game->window_width - play_button->dim.w) / 2.0f;
   play_button->type = PLAY;
 
   window->state = GAME_START;
@@ -185,8 +185,8 @@ void render_game_over(Window *window, Game *game) {
   Button button;
   int button_padding = 50;
   init_button(game, &button, "Try Again");
-  button.x = (game->window_width - button.w) / 2.0f;
-  button.y = t_y + button_padding;
+  button.pos.x = (game->window_width - button.dim.w) / 2.0f;
+  button.pos.y = t_y + button_padding;
   button.type = TRY_AGAIN;
   render_button(window, game, &button);
 }
@@ -203,6 +203,7 @@ void render_game_paused(Window *window, Game *game) {
 
 void render_game_menu(Window *window, Game *game, Button *button) {
   render_button(window, game, button);
+  button->pos.x = (game->window_width - button->dim.w) / 2.0f;
 }
 
 void render_floor(Game *game) {
@@ -258,10 +259,10 @@ void render_player_health_bar(Game *game) {
 
 void init_player(Game *game) {
   Player player;
-  player.w = 20;
-  player.h = 30;
-  player.x = (float)game->window_width / 2;
-  player.y = (float)game->window_height / 2;
+  player.dim.w = 20;
+  player.dim.h = 30;
+  player.pos.x = (float)game->window_width / 2;
+  player.pos.y = (float)game->window_height / 2;
   player.speed = 110.0f;
   player.health = 100;
   player.attack_interval = -1.0f;
@@ -310,9 +311,9 @@ void render_player(Window *window, Game *game) {
   }
   SDL_Rect src = {PLAYER_FRAME_SIZE * player->cur_frame, 0, PLAYER_FRAME_SIZE,
                   PLAYER_FRAME_SIZE};
-  SDL_Rect dst = {player->x - ((float)PLAYER_FRAME_SIZE / 2),
-                  player->y - ((float)PLAYER_FRAME_SIZE / 2), PLAYER_FRAME_SIZE,
-                  PLAYER_FRAME_SIZE};
+  SDL_Rect dst = {player->pos.x - ((float)PLAYER_FRAME_SIZE / 2),
+                  player->pos.y - ((float)PLAYER_FRAME_SIZE / 2),
+                  PLAYER_FRAME_SIZE, PLAYER_FRAME_SIZE};
   if (player->direction.x == -1)
     SDL_RenderCopyEx(game->renderer,
                      attacking        ? game->textures.player.hit_side
@@ -347,8 +348,8 @@ void render_player(Window *window, Game *game) {
 }
 
 void init_skeleton(Game *game, Enemy *skeleton) {
-  skeleton->h = 28;
-  skeleton->w = 16;
+  skeleton->dim.h = 28;
+  skeleton->dim.w = 16;
   skeleton->type = SKELETON;
   skeleton->damage = 10;
   skeleton->health = 40;
@@ -360,8 +361,8 @@ void init_skeleton(Game *game, Enemy *skeleton) {
   // TODO : make sure skeleton isn't generated right beside the player
   // i.e, Create a restrictive boundary around the player where slime cannot
   // be spawned
-  skeleton->x = get_random(game->window_width - skeleton->w);
-  skeleton->y = get_random(game->window_height - skeleton->h);
+  skeleton->pos.x = get_random(game->window_width - skeleton->dim.w);
+  skeleton->pos.y = get_random(game->window_height - skeleton->dim.h);
 }
 
 void render_enemy(Game *game, Enemy *enemy) {
@@ -396,8 +397,9 @@ void render_enemy(Game *game, Enemy *enemy) {
 
   SDL_Rect src = (SDL_Rect){frame_size * enemy->cur_frame, 0, frame_size,
                             frame_size},
-           dst = (SDL_Rect){(int)(enemy->x - (float)frame_size / 2),
-                            (int)(enemy->y - dst_y), frame_size, frame_size};
+           dst =
+               (SDL_Rect){(int)(enemy->pos.x - (float)frame_size / 2),
+                          (int)(enemy->pos.y - dst_y), frame_size, frame_size};
   SDL_Texture *t = is_dead         ? game->textures.skeleton.death
                    : enemy->moving ? game->textures.skeleton.run
                                    : game->textures.skeleton.idle;
@@ -413,8 +415,8 @@ void render_enemy(Game *game, Enemy *enemy) {
 void render_mob_health_bar(Game *game, Enemy *enemy) {
   int bar_width = 38, bar_height = 6;
   int bar_padding = 5;
-  int bar_x = enemy->x - (bar_width / 2.0f),
-      bar_y = enemy->y - (enemy->h / 2.0f) - (bar_height + bar_padding);
+  int bar_x = enemy->pos.x - (bar_width / 2.0f),
+      bar_y = enemy->pos.y - (enemy->dim.h / 2.0f) - (bar_height + bar_padding);
   SDL_Rect border = {bar_x, bar_y, bar_width, bar_height};
   SDL_SetRenderDrawColor(game->renderer, 150, 150, 150, 255);
   SDL_RenderDrawRect(game->renderer, &border);
@@ -438,16 +440,16 @@ void generate_mobs(Game *game) {
 void run_mob_logic(Window *window, Game *game, Enemy *enemy) {
   Player *player = &game->player;
   // logic handle_render
-  float enemy_w_half = enemy->w / 2.0f;
-  float enemy_h_half = enemy->h / 2.0f;
-  float player_w_half = player->w / 2.0f;
-  float player_h_half = player->h / 2.0f;
+  float enemy_w_half = enemy->dim.w / 2.0f;
+  float enemy_h_half = enemy->dim.h / 2.0f;
+  float player_w_half = player->dim.w / 2.0f;
+  float player_h_half = player->dim.h / 2.0f;
   // checks if the mob is within the player's range.
   // If so reduce damage
-  if (enemy->x + enemy_w_half > player->x - player_w_half &&
-      enemy->x - enemy_w_half < player->x + player_w_half &&
-      enemy->y + enemy_h_half > player->y - player_h_half &&
-      enemy->y - enemy_h_half < player->y + player_h_half &&
+  if (enemy->pos.x + enemy_w_half > player->pos.x - player_w_half &&
+      enemy->pos.x - enemy_w_half < player->pos.x + player_w_half &&
+      enemy->pos.y + enemy_h_half > player->pos.y - player_h_half &&
+      enemy->pos.y - enemy_h_half < player->pos.y + player_h_half &&
       enemy->attack_interval <= 0.0f) {
     player->health -= enemy->damage;
     enemy->attack_interval = 1.0f;
@@ -456,20 +458,21 @@ void run_mob_logic(Window *window, Game *game, Enemy *enemy) {
   }
 
   if (player->attack_interval == 0.0f &&
-      player->x + player->attack_radius >= enemy->x - enemy_w_half &&
-      player->x - player->attack_radius <= enemy->x + enemy_w_half &&
-      player->y + player->attack_radius >= enemy->y - enemy_h_half &&
-      player->y - player->attack_radius <= enemy->y + enemy_h_half) {
+      player->pos.x + player->attack_radius >= enemy->pos.x - enemy_w_half &&
+      player->pos.x - player->attack_radius <= enemy->pos.x + enemy_w_half &&
+      player->pos.y + player->attack_radius >= enemy->pos.y - enemy_h_half &&
+      player->pos.y - player->attack_radius <= enemy->pos.y + enemy_h_half) {
     enemy->health -= player->damage;
   }
   for (size_t i = 0; i < game->enemies.count; i++) {
     Enemy *neighbor = &game->enemies.enemy[i];
     if (enemy->id == neighbor->id || enemy->id <= neighbor->id)
       continue;
-    int neighbor_w_half = neighbor->w / 2.0f,
-        neighbor_h_half = neighbor->h / 2.0f;
+    int neighbor_w_half = neighbor->dim.w / 2.0f,
+        neighbor_h_half = neighbor->dim.h / 2.0f;
 
-    float dx = enemy->x - neighbor->x, dy = enemy->y - neighbor->y;
+    float dx = enemy->pos.x - neighbor->pos.x,
+          dy = enemy->pos.y - neighbor->pos.y;
     float overlap_x = enemy_w_half + neighbor_w_half - fabsf(dx),
           overlap_y = enemy_h_half + neighbor_h_half - fabsf(dy);
     if (overlap_x <= 0 || overlap_y <= 0)
@@ -477,20 +480,20 @@ void run_mob_logic(Window *window, Game *game, Enemy *enemy) {
     if (overlap_x < overlap_y) {
       float push = overlap_x / 2;
       if (dx > 0) {
-        enemy->x += push;
-        neighbor->x -= push;
+        enemy->pos.x += push;
+        neighbor->pos.x -= push;
       } else {
-        enemy->x -= push;
-        neighbor->x += push;
+        enemy->pos.x -= push;
+        neighbor->pos.x += push;
       }
     } else {
       float push = overlap_y / 2;
       if (dy > 0) {
-        enemy->y += push;
-        neighbor->y -= push;
+        enemy->pos.y += push;
+        neighbor->pos.y -= push;
       } else {
-        enemy->y -= push;
-        neighbor->y += push;
+        enemy->pos.y -= push;
+        neighbor->pos.y += push;
       }
     }
   }
