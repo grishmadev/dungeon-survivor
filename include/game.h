@@ -55,15 +55,10 @@ typedef struct {
 } Button;
 
 typedef struct {
-  char player_health[64];
-} UIVars;
-
-typedef struct {
   GameState state;
   /// Heading font
   TTF_Font *h1_font;
   TTF_Font *button_font;
-  UIVars ui;
 } Window;
 
 typedef struct {
