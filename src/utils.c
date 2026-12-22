@@ -101,6 +101,7 @@ int set_high_score(Uint64 score) {
   if (!f)
     return -1;
   fprintf(f, "%lu\n", score);
+  fclose(f);
   return 0;
 }
 
