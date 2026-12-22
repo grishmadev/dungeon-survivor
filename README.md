@@ -27,3 +27,4 @@ Run:
 | --------------- | ---------------- |
 | `W`/`A`/`S`/`D` | Player Movements |
 | `Return`        | Attack Enemies   |
+| `Escape` | Pause |
