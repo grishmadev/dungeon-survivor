@@ -18,6 +18,23 @@ float get_time_per_frame(Uint64 *previous_time) {
 
 int get_random(int limit) { return rand() % limit + 1; }
 
+int get_save_path(char *path, size_t size) {
+#ifdef _WIN32
+  const char *home = getenv("USERPROFILE");
+#else
+  const char *home = getenv("HOME");
+#endif
+  if (!home)
+    return -1;
+#ifdef _WIN32
+  const char *separator = "\\";
+#else
+  const char *separator = "/";
+#endif
+  int written = snprintf(path, size, "%s%s%s", home, separator, SCORE_FILE);
+  return written < 0 || (size_t)written >= size ? -1 : 0;
+}
+
 static int reserve_enemies(Enemies *enemies) {
   if (enemies->count < enemies->capacity)
     return 0;
@@ -74,7 +91,8 @@ Uint64 get_high_score(void) {
   if (!home)
     return 0;
   char path[512];
-  snprintf(path, sizeof(path), "%s/%s", home, SCORE_FILE);
+  if (!get_save_path(path, sizeof(path)))
+    return 1;
   FILE *f = fopen(path, "r");
   if (!f) {
     f = fopen(path, "w");
@@ -92,11 +110,8 @@ Uint64 get_high_score(void) {
 }
 
 int set_high_score(Uint64 score) {
-  const char *home = getenv("HOME");
-  if (!home)
-    return -1;
   char path[512];
-  snprintf(path, sizeof(path), "%s/%s", home, SCORE_FILE);
+  get_save_path(path, sizeof(path));
   FILE *f = fopen(path, "w");
   if (!f)
     return -1;
