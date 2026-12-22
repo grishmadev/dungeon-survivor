@@ -68,3 +68,51 @@ void destroy_enemies(Enemies *enemies) {
   free(enemies->enemy);
   *enemies = (Enemies){0};
 }
+
+int get_high_score(void) {
+  const char *home = getenv("HOME");
+  if (!home)
+    return 0;
+  char path[512];
+  snprintf(path, sizeof(path), "%s/%s", home, SCORE_FILE);
+  FILE *f = fopen(path, "r");
+  if (!f) {
+    f = fopen(path, "w");
+    if (!f)
+      return 0;
+    fprintf(f, "0\n");
+    fclose(f);
+    return 0;
+  }
+  int score = 0;
+  if (fscanf(f, "%d", &score) != 1)
+    score = 0;
+  fclose(f);
+  return score;
+}
+
+int set_high_score(int score) {
+  if (score <= get_high_score())
+    return 0;
+
+  const char *home = getenv("HOME");
+  if (!home)
+    return -1;
+  char path[512];
+  snprintf(path, sizeof(path), "%s/%s", home, SCORE_FILE);
+  FILE *f = fopen(path, "w");
+  if (!f)
+    return -1;
+  fprintf(f, "%d\n", score);
+  return 0;
+}
+
+int get_score_for(EnemyType type) {
+  switch (type) {
+  case SKELETON:
+    return 1;
+  case ORC:
+    return 2;
+  }
+  return 1;
+}

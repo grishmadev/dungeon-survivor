@@ -12,4 +12,8 @@ uint64_t add_enemy(Enemies *enemies, Enemy enemy);
 int remove_enemy(Enemies *enemies, uint64_t id);
 void destroy_enemies(Enemies *enemies);
 
+int get_score_for(EnemyType type);
+int set_high_score(int score);
+int get_high_score();
+
 #endif

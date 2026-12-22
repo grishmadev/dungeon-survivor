@@ -3,6 +3,7 @@
 #include <SDL2/SDL_events.h>
 #include <SDL2/SDL_pixels.h>
 #include <SDL2/SDL_render.h>
+#include <SDL2/SDL_stdinc.h>
 #include <SDL2/SDL_ttf.h>
 #include <SDL2/SDL_video.h>
 #include <stdint.h>
@@ -18,6 +19,7 @@
 #define PLAYER_ATTACK_INTERVAL 0.5f
 #define SKELETON_FULL_HEALTH 40
 #define SKELETON_DEATH_FRAMES 8
+#define SCORE_FILE ".dungeon_survivor"
 
 typedef struct {
   float x, y;
@@ -170,6 +172,7 @@ typedef struct {
   int direction;
   /// Skeleton's animation timer for deciding animtion frames
   float animation_timer;
+  int is_dead;
 } Enemy;
 
 typedef struct {
@@ -181,6 +184,8 @@ typedef struct {
 
 typedef struct {
   char level[64];
+  char score[64];
+  Uint64 high_score;
 } UIVars;
 
 /// Game Struct for global properties
@@ -190,9 +195,11 @@ typedef struct {
   SDL_Event event;
   UIVars vars;
   /// Current game level
-  uint64_t level;
+  Uint64 level;
   /// Player
   Player player;
+  /// PLayer Score
+  Uint64 score;
   /// States if game is running or not.
   /// 1 = Running
   /// 0 = Stopped

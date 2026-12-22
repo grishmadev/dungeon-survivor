@@ -118,7 +118,9 @@ int window_init(Window *window, Game *game) {
 
 int sdl_init(Game *game, Window *window) {
   game->level = 1;
+  game->score = 0;
   sprintf(game->vars.level, "Level: 1");
+  sprintf(game->vars.score, "Score: 0");
   if (window->state == GAME_START)
     window->state = GAME_MENU;
   else
@@ -132,6 +134,7 @@ int sdl_init(Game *game, Window *window) {
   generate_mobs(game);
 
   game->running = 1;
+  game->vars.high_score = get_high_score();
   return EXIT_SUCCESS;
 }
 
@@ -202,7 +205,19 @@ void render_game_paused(Window *window, Game *game) {
 }
 
 void render_game_menu(Window *window, Game *game, Button *button) {
+  char hs[64];
+  sprintf(hs, "High Score: %lu", game->vars.high_score);
+  int t_w, t_h;
+  TTF_SizeUTF8(window->h1_font, hs, &t_w, &t_h);
+
+  t_w = (game->window_width - t_w) / 2.0f;
+  t_h = (game->window_height - t_h) / 2.0f;
+  render_text(window->h1_font, game, hs, t_w, t_h,
+              (SDL_Color){255, 255, 255, 255});
+
   render_button(window, game, button);
+  int button_pad = 50;
+  button->pos.y = t_h + button_pad;
   button->pos.x = (game->window_width - button->dim.w) / 2.0f;
 }
 
@@ -339,11 +354,16 @@ void render_player(Window *window, Game *game) {
                                     : game->textures.player.idle_up,
                    &src, &dst);
   render_player_health_bar(game);
-  int t_w;
+  int t_w, t_h;
   TTF_SizeUTF8(window->h1_font, game->vars.level, &t_w, NULL);
   int t_pad = 10;
   render_text(window->h1_font, game, game->vars.level,
               game->window_width - t_w - t_pad, t_pad,
+              (SDL_Color){255, 255, 255, 255});
+
+  TTF_SizeUTF8(window->h1_font, game->vars.score, &t_w, &t_h);
+  render_text(window->h1_font, game, game->vars.score,
+              game->window_width - t_w - t_pad, t_pad * 2 + t_h,
               (SDL_Color){255, 255, 255, 255});
 }
 
@@ -363,6 +383,7 @@ void init_skeleton(Game *game, Enemy *skeleton) {
   // be spawned
   skeleton->pos.x = get_random(game->window_width - skeleton->dim.w);
   skeleton->pos.y = get_random(game->window_height - skeleton->dim.h);
+  skeleton->is_dead = 0;
 }
 
 void render_enemy(Game *game, Enemy *enemy) {
@@ -375,6 +396,12 @@ void render_enemy(Game *game, Enemy *enemy) {
   // SDL_RenderFillRect(game->renderer, &rect);
 
   int is_dead = enemy->health <= 0;
+  if (is_dead && !enemy->is_dead) {
+    enemy->is_dead = 1;
+    game->score += get_score_for(enemy->type);
+    printf("%d\n", get_score_for(enemy->type));
+    sprintf(game->vars.score, "Score: %lu", game->score);
+  }
 
   if (enemy->animation_timer >= 0.12f) {
     enemy->animation_timer = 0.0f;
