@@ -343,7 +343,6 @@ void init_skeleton(Game *game, Enemy *skeleton) {
   skeleton->detect_radius = 400;
   skeleton->animation_timer = .0f;
   skeleton->attack_interval = 1.0f;
-  skeleton->is_dead = 0;
   skeleton->cur_frame = 0;
   // TODO : make sure skeleton isn't generated right beside the player
   // i.e, Create a restrictive boundary around the player where slime cannot
@@ -361,38 +360,40 @@ void render_enemy(Game *game, Enemy *enemy) {
   // SDL_SetRenderDrawColor(game->renderer, 255, 100, 0, 255);
   // SDL_RenderFillRect(game->renderer, &rect);
 
-  if (enemy->health <= 0.0f)
-    remove_enemy(&game->enemies, enemy->id);
+  int is_dead = enemy->health <= 0;
 
   if (enemy->animation_timer >= 0.12f) {
     enemy->animation_timer = 0.0f;
-    int frames = enemy->moving ? game->textures.skeleton.run_dims.w /
-                                     game->textures.skeleton.run_dims.h
-                               : game->textures.skeleton.idle_dims.w /
-                                     game->textures.skeleton.idle_dims.h;
-    if (enemy->moving)
-      enemy->cur_frame = (enemy->cur_frame + 1) % frames;
-    else
-      enemy->cur_frame = (enemy->cur_frame + 1) % frames;
+
+    if (is_dead && enemy->cur_frame >= SKELETON_DEATH_FRAMES - 1)
+      remove_enemy(&game->enemies, enemy->id);
+
+    int frames = is_dead         ? SKELETON_DEATH_FRAMES
+                 : enemy->moving ? game->textures.skeleton.run_dims.w /
+                                       game->textures.skeleton.run_dims.h
+                                 : game->textures.skeleton.idle_dims.w /
+                                       game->textures.skeleton.idle_dims.h;
+    enemy->cur_frame = (enemy->cur_frame + 1) % frames;
   }
 
   int frame_size = enemy->moving ? game->textures.skeleton.run_dims.h
                                  : game->textures.skeleton.idle_dims.h;
-  int dst_y = enemy->moving ? frame_size * 0.75 : frame_size / 2.0f;
+
+  int dst_y = enemy->moving | is_dead ? frame_size * 0.75 : frame_size / 2.0f;
+
   SDL_Rect src = (SDL_Rect){frame_size * enemy->cur_frame, 0, frame_size,
                             frame_size},
            dst = (SDL_Rect){(int)(enemy->x - (float)frame_size / 2),
                             (int)(enemy->y - dst_y), frame_size, frame_size};
+  SDL_Texture *t = is_dead         ? game->textures.skeleton.death
+                   : enemy->moving ? game->textures.skeleton.run
+                                   : game->textures.skeleton.idle;
   if (enemy->direction == 1)
-    SDL_RenderCopyEx(game->renderer,
-                     enemy->moving ? game->textures.skeleton.run
-                                   : game->textures.skeleton.idle,
-                     &src, &dst, 0.0, NULL, SDL_FLIP_HORIZONTAL);
+    SDL_RenderCopyEx(game->renderer, t, &src, &dst, 0.0, NULL,
+                     SDL_FLIP_HORIZONTAL);
   else
-    SDL_RenderCopy(game->renderer,
-                   enemy->moving ? game->textures.skeleton.run
-                                 : game->textures.skeleton.idle,
-                   &src, &dst);
+    SDL_RenderCopy(game->renderer, t, &src, &dst);
+
   render_mob_health_bar(game, enemy);
 }
 
@@ -413,11 +414,9 @@ void render_mob_health_bar(Game *game, Enemy *enemy) {
 
 void generate_mobs(Game *game) {
   int total = get_random(10);
-  printf("Generating %d mobs..\n", total);
   Enemy enemy;
   for (int i = 0; i < total; i++) {
     init_skeleton(game, &enemy);
-    printf("Generating %lu\n", enemy.id);
     add_enemy(&game->enemies, enemy);
   }
 }

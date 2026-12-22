@@ -17,6 +17,7 @@
 #define PLAYER_FRAME_SIZE 64
 #define PLAYER_ATTACK_INTERVAL 0.5f
 #define SKELETON_FULL_HEALTH 40
+#define SKELETON_DEATH_FRAMES 8
 
 typedef struct {
   /// Hiehgt of the element
@@ -178,8 +179,6 @@ typedef struct {
   int direction;
   /// Skeleton's animation timer for deciding animtion frames
   float animation_timer;
-  /// Boolean for if the skeleton is dead
-  int is_dead;
 } Enemy;
 
 typedef struct {
