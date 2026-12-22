@@ -117,7 +117,8 @@ int window_init(Window *window, Game *game) {
 }
 
 int sdl_init(Game *game, Window *window) {
-  // setting game state (menu at first)
+  game->level = 1;
+  sprintf(game->vars.level, "Level: 1");
   if (window->state == GAME_START)
     window->state = GAME_MENU;
   else
@@ -154,8 +155,7 @@ void handle_render(Window *window, Game *game) {
   if (window->state == GAME_MENU) {
     render_game_menu(window, game, &game->components.play_button);
   } else if (window->state == GAME_PLAYING) {
-    render_player(game);
-
+    render_player(window, game);
     for (size_t i = 0; i < game->enemies.count;) {
       Enemy *enemy = &game->enemies.enemy[i];
       run_mob_logic(window, game, enemy);
@@ -275,7 +275,14 @@ void init_player(Game *game) {
   game->player = player;
 }
 
-void render_player(Game *game) {
+void render_player(Window *window, Game *game) {
+  // run game logic
+  if (game->enemies.count <= 0) {
+    game->level++;
+    sprintf(game->vars.level, "Level: %lu", game->level);
+    generate_mobs(game);
+  }
+  // end game logic
   Player *player = &game->player;
 
   // NOTE: Used for debugging
@@ -331,6 +338,12 @@ void render_player(Game *game) {
                                     : game->textures.player.idle_up,
                    &src, &dst);
   render_player_health_bar(game);
+  int t_w;
+  TTF_SizeUTF8(window->h1_font, game->vars.level, &t_w, NULL);
+  int t_pad = 10;
+  render_text(window->h1_font, game, game->vars.level,
+              game->window_width - t_w - t_pad, t_pad,
+              (SDL_Color){255, 255, 255, 255});
 }
 
 void init_skeleton(Game *game, Enemy *skeleton) {
@@ -413,7 +426,8 @@ void render_mob_health_bar(Game *game, Enemy *enemy) {
 }
 
 void generate_mobs(Game *game) {
-  int total = get_random(10);
+  int limit = (game->level * 5);
+  int total = get_random(limit) + game->level;
   Enemy enemy;
   for (int i = 0; i < total; i++) {
     init_skeleton(game, &enemy);

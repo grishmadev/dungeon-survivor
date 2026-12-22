@@ -183,11 +183,18 @@ typedef struct {
   size_t capacity;
 } Enemies;
 
+typedef struct {
+  char level[64];
+} UIVars;
+
 /// Game Struct for global properties
 typedef struct {
   SDL_Window *window;
   SDL_Renderer *renderer;
   SDL_Event event;
+  UIVars vars;
+  /// Current game level
+  uint64_t level;
   /// Player
   Player player;
   /// States if game is running or not.
@@ -220,7 +227,7 @@ void render_text(TTF_Font *font, Game *game, const char *text, int x, int y,
 
 // Player functions
 void init_player(Game *game);
-void render_player(Game *game);
+void render_player(Window *window, Game *game);
 
 // Mob functions
 void init_skeleton(Game *game, Enemy *skeleton);
